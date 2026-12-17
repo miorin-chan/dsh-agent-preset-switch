@@ -339,7 +339,7 @@ test('reopening waits for the roster and excludes the live preset even if the su
   assert.deepEqual(menuRows(), ['standard'], 'the current preset is excluded as soon as the roster arrives')
 })
 
-test('scopes pointer reveal to the adjacent preset label and chevron', () => {
+test('scopes pointer reveal to the adjacent preset label slot item and chevron', () => {
   const { ctx, slots } = fakeContext()
   plugin.apply(ctx)
   const tree = slots[0].component({ sessionId: 'session-1', t: key => key, useProjection: () => 'standard' })
@@ -347,10 +347,11 @@ test('scopes pointer reveal to the adjacent preset label and chevron', () => {
   const [hoverRules] = styles.split('@media (hover: hover) {')[1].split('@media (hover: none), (any-pointer: coarse) {')
   const revealRule = hoverRules.match(/([^{}]+)\{ --dshps-revealed: 1; \}/)
   assert.deepEqual(revealRule?.[1].split(',').map(selector => selector.trim()), [
-    '.nIjNjW_label:hover + .dshps-root',
+    ":where([data-slot-item][data-plugin='@deepseek-ai/dsh-client-ui-agent-preset']:has(> :hover) + [data-slot-item]) > .dshps-root",
     '.dshps-root:hover',
   ])
-  assert.match(styles, /\.dshps-root:is\(\[data-open='true'\], :has\(\.dshps-trigger:focus-visible\)\)/)
+  assert.doesNotMatch(styles, /nIjNjW_label/, 'relies on the public list slot-item wrapper rather than a hashed CSS class')
+  assert.match(styles, /\.dshps-root:is\(\[data-open='true'\], :has\(\.dshps-trigger:focus-visible:not\(\[data-dsh-automatic-focus\]\)\)\)/)
   assert.match(styles, /@media \(hover: none\), \(any-pointer: coarse\) \{\s*\.dshps-root \{ --dshps-revealed: 1; \}/)
 })
 
@@ -360,15 +361,23 @@ test('slides the clipped slot and glyph without moving or highlighting the butto
   const tree = slots[0].component({ sessionId: 'session-1', t: key => key, useProjection: () => 'standard' })
   const [styles] = tree.children.find(child => child?.type === 'style').children
   const rule = selector => styles.split(`${selector} {`)[1]?.split('}')[0] ?? ''
-  assert.match(rule('.dshps-root'), /width: calc\(28px \* var\(--dshps-revealed, 0\)\); overflow: clip;/)
+  const pairedItem = "[data-slot-item][data-plugin='@deepseek-ai/dsh-client-ui-agent-preset']:has(> *)"
+  assert.match(rule('.dshps-root'), /width: 24px; overflow: clip;/)
+  assert.match(rule('.dshps-root'), /--dshps-revealed: 1;/)
   assert.match(rule('.dshps-root'), /transition: width 160ms/)
+  assert.match(rule(`:where(${pairedItem} + [data-slot-item]) > .dshps-root`), /--dshps-revealed: 0;/)
+  assert.match(rule(`:where(${pairedItem} + [data-slot-item]) > .dshps-root`), /width: calc\(28px \* var\(--dshps-revealed, 1\)\);/)
+  assert.match(rule(`:where(${pairedItem} + [data-slot-item]) > .dshps-root`), /margin-inline-start: -10px;/)
+  assert.match(rule(`:where(${pairedItem} + [data-slot-item] > .dshps-root) .dshps-trigger`), /margin-inline-start: 4px;/)
   assert.match(rule('.dshps-trigger'), /width: 24px; height: 24px;/)
   assert.doesNotMatch(rule('.dshps-trigger'), /\b(?:transform|translate|inset-inline-start):/)
-  assert.match(rule('.dshps-chevron'), /transition: inset-inline-start 160ms/)
+  assert.match(rule('.dshps-chevron'), /inset-inline-start: calc\(-10px \* \(1 - var\(--dshps-revealed, 1\)\)\);/)
+  assert.match(rule('.dshps-chevron'), /transition: inset-inline-start 160ms ease, opacity 120ms ease;/)
   assert.match(rule('.dshps-trigger'), /background: transparent;/)
   assert.doesNotMatch(rule('.dshps-trigger'), /transition:[^;]*\b(?:all|background(?:-color)?)\b/)
   assert.match(rule('.dshps-trigger:hover:not(:disabled)'), /background: var\(--dsw-alias-interactive-bg-hover\);/)
   assert.doesNotMatch(styles, /\.dshps-trigger\[aria-expanded[^}]*background/)
+  assert.match(styles, /@container \(max-width: 540px\) \{\s*\.dshps-root \{ --dshps-revealed: 1; width: 24px; margin-inline-start: 0; \}\s*\.dshps-trigger \{ margin-inline-start: 0; \}/)
   assert.match(styles, /@media \(prefers-reduced-motion: reduce\) \{\s*\.dshps-root, \.dshps-chevron \{ transition: none; \}/)
 })
 
@@ -455,7 +464,7 @@ test('supplies confirmClose in every locale and omits manual popup styles', () =
   assert.doesNotMatch(styles, /\.dshps-(?:backdrop|dialog|button|chip)\b/)
 })
 
-test('renders nothing when the preset projection is null', () => {
+test('renders nothing when the preset projection is null or still selectable in the composer', () => {
   const { ctx, slots } = fakeContext()
   plugin.apply(ctx)
   const Component = slots[0].component
@@ -463,6 +472,30 @@ test('renders nothing when the preset projection is null', () => {
     Component({ sessionId: 'session-1', t: key => key, useProjection: () => null }),
     null,
     'a null projection records no preset, so the header entry stays hidden',
+  )
+  assert.equal(
+    Component({
+      sessionId: 'session-1',
+      t: key => key,
+      useProjection: () => 'standard',
+      useSessions: select => select({
+        byId: { 'session-1': { projectionValues: { sessionListMetadata: { blank: false }, agentPresetSelectable: true } } },
+      }),
+    }),
+    null,
+    'hides while AgentPresetLabel yields to the composer selector',
+  )
+  assert.notEqual(
+    Component({
+      sessionId: 'session-1',
+      t: key => key,
+      useProjection: () => 'standard',
+      useSessions: select => select({
+        byId: { 'session-1': { projectionValues: { sessionListMetadata: { blank: false }, agentPresetSelectable: false } } },
+      }),
+    }),
+    null,
+    'renders once a turn has fixed the recorded preset',
   )
 })
 

@@ -24,8 +24,12 @@ Host 命令接受任意已声明、可挂载的 `preset-id`，不重复 Client �
 - **插槽与控件复用**：入口注册在 `conversation.session.header.actions`（`order: -9`，紧跟官方只读模式名 `-10`），
   复用 `@deepseek-ai/dsh-client-ui-primitives` 提供的 `Menu`、`MenuItemButton`、`Modal`、`Button`、
   `Tag` 与 `IconChevronDownOutlineRegular`，仅保留触发器悬停展开与弹层换行的少量 `--dsw-alias-*` 主题 token 样式。
-- **锚定与交互**：chevron 平时收起为零宽，悬停预设名或键盘聚焦时以 160ms 展开槽位；
-  无法识别标签、不支持悬停或粗略指针设备常显。
+- **锚定与交互**：利用 DSH 0.3 `list` 槽的行根包装识别紧邻的官方预设标签
+  （`[data-slot-item][data-plugin='@deepseek-ai/dsh-client-ui-agent-preset']`）；
+  chevron 平时收起为零宽，悬停预设名、按钮自身或键盘可见聚焦（排除 `data-dsh-automatic-focus`）时，
+  与 `dsh-workspace-title-badge` 一致以 160ms 展开 28px 槽位（4px 间距 + 24px 按钮）并从 -10px 处滑出、120ms 淡入。
+  官方标签不存在、为空或窄容器隐藏、设备不支持悬停或有粗略指针时退化为常显；
+  当已开始会话仍可由输入框选择预设（`agentPresetSelectable === true`）且官方标题标签让位隐藏时，本入口随之隐藏。
   菜单使用 `Menu` 的 `portal` 模式并借助 CSS Anchor Positioning 锚定在触发器底边下方 6px；
   打开确认框时自动收起菜单并交由 `Modal` 管理遮罩、焦点与 Escape 返回。
 - **动态影响分析**：菜单每次打开从 `agentPresets.list` 重新读取健康定义；

@@ -285,41 +285,53 @@ const LABELS: Record<BuiltInLocaleId, Record<LabelKey, string>> & Record<LocaleI
   },
 }
 
-// The header slot renders the shipped AgentPresetLabel and this entry as siblings.
-// The label has no public DOM marker. If its CSS module class changes, keep the
-// switch visible so the picker still has a pointer-accessible entry point.
-const PRESET_LABEL = '.nIjNjW_label'
+// In DSH 0.3 list slots, the renderer wraps each entry in a `display: contents`
+// `[data-slot-item]` row root carrying `data-plugin="<package>"`. The shipped
+// AgentPresetLabel sits at order -10 and this entry follows at -9, so their row
+// roots are DOM siblings. If that adjacent label item is absent or empty, fail
+// open with normal strip spacing so the picker stays pointer-accessible.
+const PRESET_LABEL_ITEM = "[data-slot-item][data-plugin='@deepseek-ai/dsh-client-ui-agent-preset']"
+const PAIRED_PRESET_ITEM = `${PRESET_LABEL_ITEM}:has(> *)`
+const HOVERED_PRESET_ITEM = `${PRESET_LABEL_ITEM}:has(> :hover)`
 
 const MENU_WIDTH = 320
 
 const STYLES = `
 .dshps-root {
-  /* Cancel the strip's 10px gap so the 4px inset bridges the hover targets. */
   position: relative; display: inline-flex; align-items: center; flex: none;
-  height: 24px; width: calc(28px * var(--dshps-revealed, 0)); overflow: clip;
-  margin-inline-start: -10px;
+  height: 24px; width: 24px; overflow: clip;
+  margin-inline-start: 0;
+  --dshps-revealed: 1;
   transition: width 160ms ease;
 }
-.dshps-root:is([data-open='true'], :has(.dshps-trigger:focus-visible)),
-.dshps-root:not(${PRESET_LABEL} + .dshps-root) {
+:where(${PAIRED_PRESET_ITEM} + [data-slot-item]) > .dshps-root {
+  /* Cancel the strip's 10px gap so the 4px inset bridges the hover targets. */
+  --dshps-revealed: 0;
+  width: calc(28px * var(--dshps-revealed, 1));
+  margin-inline-start: -10px;
+}
+.dshps-root:is([data-open='true'], :has(.dshps-trigger:focus-visible:not([data-dsh-automatic-focus]))) {
   --dshps-revealed: 1;
 }
 .dshps-trigger {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
-  box-sizing: border-box; width: 24px; height: 24px; padding: 0; margin-inline-start: 4px;
+  box-sizing: border-box; width: 24px; height: 24px; padding: 0; margin-inline-start: 0;
   border: none; border-radius: var(--dsw-radius-md);
   background: transparent;
   color: var(--dsw-alias-label-tertiary); cursor: pointer;
   transition: color 120ms ease;
 }
+:where(${PAIRED_PRESET_ITEM} + [data-slot-item] > .dshps-root) .dshps-trigger {
+  margin-inline-start: 4px;
+}
 .dshps-chevron {
   /* Move only the glyph: the button bounds stay steady even mid-transition. */
-  position: relative; inset-inline-start: calc(-8px * (1 - var(--dshps-revealed, 0)));
-  pointer-events: none; opacity: var(--dshps-revealed, 0);
+  position: relative; inset-inline-start: calc(-10px * (1 - var(--dshps-revealed, 1)));
+  pointer-events: none; opacity: var(--dshps-revealed, 1);
   transition: inset-inline-start 160ms ease, opacity 120ms ease;
 }
 @media (hover: hover) {
-  ${PRESET_LABEL}:hover + .dshps-root,
+  :where(${HOVERED_PRESET_ITEM} + [data-slot-item]) > .dshps-root,
   .dshps-root:hover { --dshps-revealed: 1; }
   .dshps-trigger:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
 }
@@ -328,12 +340,13 @@ const STYLES = `
 }
 /* AgentPresetLabel.module.css hides the adjacent label at this container width. */
 @container (max-width: 540px) {
-  .dshps-root { --dshps-revealed: 1; margin-inline-start: 0; }
+  .dshps-root { --dshps-revealed: 1; width: 24px; margin-inline-start: 0; }
+  .dshps-trigger { margin-inline-start: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dshps-root, .dshps-chevron { transition: none; }
 }
-.dshps-trigger:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: -2px; }
+.dshps-trigger:focus-visible:not([data-dsh-automatic-focus]) { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: -2px; }
 .dshps-trigger:disabled { cursor: default; color: var(--dsw-alias-label-dimmed); }
 .dshps-menu[role='menu'] {
   width: min(${MENU_WIDTH}px, calc(100vw - 24px));
@@ -586,7 +599,17 @@ function createModeButton(ctx: ClientContext) {
     const sessionId = props.sessionId
     // The per-session projection updates before the session list summary.
     const currentPresetId = props.useProjection('agentPreset')
-    const hasPreset = typeof currentPresetId === 'string'
+    // Mirror AgentPresetLabel: while the composer chip still lets a started
+    // session change its preset natively, the header label is hidden and no
+    // header chevron should float alone beside the title.
+    const readSessions = typeof props.useSessions === 'function' ? props.useSessions : undefined
+    const selectableInComposer = readSessions !== undefined
+      ? readSessions((state) => {
+          const values = state.byId[sessionId]?.projectionValues
+          return values?.sessionListMetadata?.blank === false && values?.agentPresetSelectable === true
+        })
+      : false
+    const hasPreset = typeof currentPresetId === 'string' && !selectableInComposer
 
     const [open, setOpen] = useState(false)
     const [roster, setRoster] = useState<RosterState>({ status: 'loading' })
