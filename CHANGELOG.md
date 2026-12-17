@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.5 — 2026-12-17
+
+- Shadow the shipped `agent-preset` header cell (`order: -10`, `priority: -1`) and share `@miorin/dsh-header-badge`
+  with `dsh-workspace-title-badge`, restoring hover-reveal slide-out on DSH 0.3 `list` slot item roots
+  and removing horizontal spacing and menu-anchor offsets.
+- Hide the header badge while `agentPresetSelectable` keeps preset selection in the composer.
+
 ## 0.1.4 — 2026-12-15
 
 - Support the DSH 0.3.0 release line.
