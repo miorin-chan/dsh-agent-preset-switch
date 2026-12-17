@@ -86,6 +86,7 @@
     "@deepseek-ai/dsh-compaction": "0.3.0-rc.3",
     "@deepseek-ai/dsh-session": "0.3.0-rc.3",
     "@deepseek-ai/dsh-settings": "0.3.0-rc.3",
+    "@miorin/dsh-header-badge": "link:../../packages/dsh-header-badge",
     "@types/node": "^22.20.5",
     "@types/react": "19.3.3",
     "esbuild": "0.28.2",

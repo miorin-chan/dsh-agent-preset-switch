@@ -4,7 +4,11 @@
  * Adds the switch affordance the shipped header lacks: the Agent-preset label
  * in the session header is static chrome, and the shipped selector lives only
  * on the new-task screen because the Host refuses a swap once a turn has run.
- * This module keeps the label as it is and puts one chevron button beside it.
+ * This module shadows the shipped `agent-preset` header cell at `priority: -1`
+ * (`order: -10`) and renders the preset label together with its slide-out
+ * chevron through `@miorin/dsh-header-badge`, sharing the exact geometry,
+ * timing, and hover/focus state machine with `dsh-workspace-title-badge`.
+ * Disabling or unloading the plugin restores the shipped read-only label.
  *
  * The actual swap travels through the Host command the package's `src/host/`
  * registers. The Client deliberately does no composition mutation of its own:
@@ -23,9 +27,11 @@
  * same preset also drops rows; a preset that only narrows config would not.
  *
  * Dependencies: `react`, `react/jsx-runtime`, and `@deepseek-ai/dsh-client-ui-primitives`
- * (`Menu`, `MenuItemButton`, `Modal`, `Button`, `Tag`, `IconChevronDownOutlineRegular`)
- * from the shared browser module table. Only the header hover-reveal trigger
- * and popup width/wrapping helpers carry plugin CSS via theme tokens.
+ * (`Menu`, `MenuItemButton`, `Modal`, `Button`, `Tag`,
+ * `IconAgentPresetOutlineRegular`, `IconChevronDownOutlineRegular`) from the
+ * shared browser module table, plus `@miorin/dsh-header-badge` inlined at build
+ * time. Only narrow-container label hiding, focus outline, and popup/modal
+ * layout helpers carry plugin CSS via theme tokens.
  *
  * Fail-safe paths: an unavailable preset service hides the button; an
  * unreadable declaration cancels the switch instead of guessing; a rejected
@@ -33,9 +39,11 @@
  * the header.
  */
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { isHoverCapable, renderHeaderBadge, useHeaderBadgeReveal } from '@miorin/dsh-header-badge'
 import {
   Button,
+  IconAgentPresetOutlineRegular,
   IconChevronDownOutlineRegular,
   Menu,
   MenuItemButton,
@@ -285,69 +293,27 @@ const LABELS: Record<BuiltInLocaleId, Record<LabelKey, string>> & Record<LocaleI
   },
 }
 
-// In DSH 0.3 list slots, the renderer wraps each entry in a `display: contents`
-// `[data-slot-item]` row root carrying `data-plugin="<package>"`. The shipped
-// AgentPresetLabel sits at order -10 and this entry follows at -9, so their row
-// roots are DOM siblings. If that adjacent label item is absent or empty, fail
-// open with normal strip spacing so the picker stays pointer-accessible.
-const PRESET_LABEL_ITEM = "[data-slot-item][data-plugin='@deepseek-ai/dsh-client-ui-agent-preset']"
-const PAIRED_PRESET_ITEM = `${PRESET_LABEL_ITEM}:has(> *)`
-const HOVERED_PRESET_ITEM = `${PRESET_LABEL_ITEM}:has(> :hover)`
-
 const MENU_WIDTH = 320
 
+/** Keep the preset label one shade quieter than the workspace badge, matching AgentPresetLabel. */
+const PRESET_BADGE_STYLE: CSSProperties = {
+  color: 'var(--dsw-alias-label-tertiary)',
+}
+
 const STYLES = `
-.dshps-root {
-  position: relative; display: inline-flex; align-items: center; flex: none;
-  height: 24px; width: 24px; overflow: clip;
-  margin-inline-start: 0;
-  --dshps-revealed: 1;
-  transition: width 160ms ease;
-}
-:where(${PAIRED_PRESET_ITEM} + [data-slot-item]) > .dshps-root {
-  /* Cancel the strip's 10px gap so the 4px inset bridges the hover targets. */
-  --dshps-revealed: 0;
-  width: calc(28px * var(--dshps-revealed, 1));
-  margin-inline-start: -10px;
-}
-.dshps-root:is([data-open='true'], :has(.dshps-trigger:focus-visible:not([data-dsh-automatic-focus]))) {
-  --dshps-revealed: 1;
-}
-.dshps-trigger {
-  display: inline-flex; align-items: center; justify-content: center; flex: none;
-  box-sizing: border-box; width: 24px; height: 24px; padding: 0; margin-inline-start: 0;
-  border: none; border-radius: var(--dsw-radius-md);
-  background: transparent;
-  color: var(--dsw-alias-label-tertiary); cursor: pointer;
-  transition: color 120ms ease;
-}
-:where(${PAIRED_PRESET_ITEM} + [data-slot-item] > .dshps-root) .dshps-trigger {
-  margin-inline-start: 4px;
-}
-.dshps-chevron {
-  /* Move only the glyph: the button bounds stay steady even mid-transition. */
-  position: relative; inset-inline-start: calc(-10px * (1 - var(--dshps-revealed, 1)));
-  pointer-events: none; opacity: var(--dshps-revealed, 1);
-  transition: inset-inline-start 160ms ease, opacity 120ms ease;
-}
-@media (hover: hover) {
-  :where(${HOVERED_PRESET_ITEM} + [data-slot-item]) > .dshps-root,
-  .dshps-root:hover { --dshps-revealed: 1; }
-  .dshps-trigger:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
-}
-@media (hover: none), (any-pointer: coarse) {
-  .dshps-root { --dshps-revealed: 1; }
-}
-/* AgentPresetLabel.module.css hides the adjacent label at this container width. */
+/* Mirror AgentPresetLabel.module.css: drop the passive preset text first when
+   the title row narrows past 540px, keeping the compact 24px switcher reachable. */
 @container (max-width: 540px) {
-  .dshps-root { --dshps-revealed: 1; width: 24px; margin-inline-start: 0; }
-  .dshps-trigger { margin-inline-start: 0; }
+  .dshps-badge > [data-header-badge-icon],
+  .dshps-badge > [data-header-badge-text] { display: none; }
+  .dshps-badge > [data-header-badge-action-slot] { width: 24px !important; margin-inline-start: 0 !important; }
+  .dshps-badge [data-header-badge-action] { opacity: 1 !important; transform: none !important; pointer-events: auto !important; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dshps-root, .dshps-chevron { transition: none; }
+  .dshps-badge > [data-header-badge-action-slot],
+  .dshps-badge [data-header-badge-action] { transition: none !important; }
 }
 .dshps-trigger:focus-visible:not([data-dsh-automatic-focus]) { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: -2px; }
-.dshps-trigger:disabled { cursor: default; color: var(--dsw-alias-label-dimmed); }
 .dshps-menu[role='menu'] {
   width: min(${MENU_WIDTH}px, calc(100vw - 24px));
   padding: 6px;
@@ -593,7 +559,9 @@ async function readComposition(ctx: ClientContext, id: string): Promise<string> 
 /** Build the header component. The context stays in the closure because the
  * slot registration owns the component's lifetime; every Remote service call
  * is effect-safe and can fail into a visible message. */
-function createModeButton(ctx: ClientContext) {
+function createModeButton(ctx: ClientContext, alwaysVisible: boolean) {
+  let cachedPresets: readonly AgentPresetRow[] = []
+
   return function ModeButton(props: ModeButtonProps): ReactNode {
     const t: TranslateNS<typeof NS> = typeof props.t === 'function' ? props.t : translator(LABELS.en)
     const sessionId = props.sessionId
@@ -601,7 +569,7 @@ function createModeButton(ctx: ClientContext) {
     const currentPresetId = props.useProjection('agentPreset')
     // Mirror AgentPresetLabel: while the composer chip still lets a started
     // session change its preset natively, the header label is hidden and no
-    // header chevron should float alone beside the title.
+    // header badge should appear beside the title.
     const readSessions = typeof props.useSessions === 'function' ? props.useSessions : undefined
     const selectableInComposer = readSessions !== undefined
       ? readSessions((state) => {
@@ -616,8 +584,31 @@ function createModeButton(ctx: ClientContext) {
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [confirm, setConfirm] = useState<ConfirmState | null>(null)
-    const rootRef = useRef<HTMLSpanElement>(null)
+    const [labelPresets, setLabelPresets] = useState<readonly AgentPresetRow[]>(() => cachedPresets)
     const triggerRef = useRef<HTMLButtonElement>(null)
+
+    const menuOpen = open && confirm === null
+    const reveal = useHeaderBadgeReveal({
+      enabled: hasPreset,
+      alwaysVisible,
+      expanded: menuOpen,
+      keepRevealed: confirm !== null,
+      disabled: busy,
+    })
+
+    useEffect(() => {
+      // Load the roster once a session reports a preset so custom presets show
+      // their display name and description in the header without waiting for
+      // the user to open the menu.
+      if (!hasPreset) return undefined
+      let alive = true
+      ctx.remote.agentPresets.list().then((result) => {
+        if (!alive || !result.ok) return
+        cachedPresets = result.value.presets
+        setLabelPresets(result.value.presets)
+      }, () => undefined)
+      return () => { alive = false }
+    }, [hasPreset, currentPresetId])
 
     useEffect(() => {
       // Read the roster each time the menu opens: the first attempt may have
@@ -635,6 +626,8 @@ function createModeButton(ctx: ClientContext) {
           }
           return
         }
+        cachedPresets = result.value.presets
+        setLabelPresets(result.value.presets)
         setRoster({
           status: 'ready',
           presets: result.value.presets.filter(preset => preset.broken === undefined),
@@ -737,23 +730,18 @@ function createModeButton(ctx: ClientContext) {
     // when the deployment composes no presets or the session records none.
     if (!hasPreset) return null
 
-    const menuOpen = open && confirm === null
+    const knownPresets = roster.status === 'ready' ? roster.presets : labelPresets
+    const currentRow = knownPresets.find(preset => preset.id === currentPresetId)
+    const currentKeys = BUILTIN_TEXT_KEYS[currentPresetId]
+    const currentName = currentRow !== undefined
+      ? nameOf(currentRow)
+      : (currentKeys === undefined ? undefined : officialText(currentKeys[0])) ?? currentPresetId
+    const currentDescription = (currentRow !== undefined ? currentRow.description : undefined)
+      ?? (currentKeys === undefined ? undefined : officialText(currentKeys[1]))
+      ?? officialText('headerHint')
+      ?? t('triggerTitle')
+
     const others = roster.status === 'ready' ? roster.presets.filter(preset => preset.id !== currentPresetId) : []
-    const trigger = (
-      <button
-        ref={triggerRef}
-        type="button"
-        className="dshps-trigger"
-        title={t('triggerTitle')}
-        aria-label={t('triggerTitle')}
-        aria-haspopup="menu"
-        aria-expanded={menuOpen}
-        disabled={busy}
-        onClick={toggle}
-      >
-        <IconChevronDownOutlineRegular size={14} className="dshps-chevron" />
-      </button>
-    )
 
     const impactGroups = confirm === null
       ? []
@@ -763,38 +751,64 @@ function createModeButton(ctx: ClientContext) {
           { key: 'confirmAdded', rows: confirm.impact.added, tone: 'neutral' },
         ] as const).filter(group => group.rows.length > 0)
 
+    const badge = renderHeaderBadge(reveal, {
+      className: 'dshps-badge',
+      style: PRESET_BADGE_STYLE,
+      icon: <IconAgentPresetOutlineRegular size={14} />,
+      label: currentName,
+      labelTitle: currentDescription,
+      rootProps: {
+        'data-session-preset-label': '',
+        'data-open': open || confirm !== null,
+      },
+      action: {
+        icon: <IconChevronDownOutlineRegular size={14} />,
+        label: t('triggerTitle'),
+        expanded: menuOpen,
+        keepRevealed: confirm !== null,
+        alwaysVisible,
+        disabled: busy,
+        buttonRef: triggerRef,
+        buttonClassName: 'dshps-trigger',
+        onClick: toggle,
+        wrapButton: trigger => (
+          <Menu
+            open={menuOpen}
+            onClose={close}
+            portal
+            align="start"
+            side="bottom"
+            listClassName="dshps-menu"
+            anchor={trigger}
+          >
+            <div className="dshps-menu-head">{t('menuTitle')}</div>
+            {roster.status === 'loading' && <div className="dshps-note">{t('loading')}</div>}
+            {roster.status === 'error' && <div className="dshps-note">{t('loadFailed')}</div>}
+            {roster.status === 'error' && <div className="dshps-error" role="alert">{roster.error}</div>}
+            {roster.status === 'ready' && others.length === 0 && <div className="dshps-note">{t('empty')}</div>}
+            {others.map(preset => (
+              <MenuItemButton
+                key={preset.id}
+                disabled={busy}
+                onSelect={() => { void choose(preset) }}
+              >
+                <span className="dshps-item">
+                  <span className="dshps-item-name">{nameOf(preset)}</span>
+                  <span className="dshps-item-desc">{descriptionOf(preset)}</span>
+                </span>
+              </MenuItemButton>
+            ))}
+            {busy && <div className="dshps-note">{t('switching')}</div>}
+            {error !== null && <div className="dshps-error" role="alert">{error}</div>}
+          </Menu>
+        ),
+      },
+    })
+
     return (
-      <span className="dshps-root" ref={rootRef} data-open={open || confirm !== null}>
+      <>
         <style>{STYLES}</style>
-        <Menu
-          open={menuOpen}
-          onClose={close}
-          portal
-          align="start"
-          side="bottom"
-          listClassName="dshps-menu"
-          anchor={trigger}
-        >
-          <div className="dshps-menu-head">{t('menuTitle')}</div>
-          {roster.status === 'loading' && <div className="dshps-note">{t('loading')}</div>}
-          {roster.status === 'error' && <div className="dshps-note">{t('loadFailed')}</div>}
-          {roster.status === 'error' && <div className="dshps-error" role="alert">{roster.error}</div>}
-          {roster.status === 'ready' && others.length === 0 && <div className="dshps-note">{t('empty')}</div>}
-          {others.map(preset => (
-            <MenuItemButton
-              key={preset.id}
-              disabled={busy}
-              onSelect={() => { void choose(preset) }}
-            >
-              <span className="dshps-item">
-                <span className="dshps-item-name">{nameOf(preset)}</span>
-                <span className="dshps-item-desc">{descriptionOf(preset)}</span>
-              </span>
-            </MenuItemButton>
-          ))}
-          {busy && <div className="dshps-note">{t('switching')}</div>}
-          {error !== null && <div className="dshps-error" role="alert">{error}</div>}
-        </Menu>
+        {badge}
         <Modal
           open={confirm !== null}
           onClose={() => { setConfirm(null) }}
@@ -835,7 +849,7 @@ function createModeButton(ctx: ClientContext) {
             </div>
           ))}
         </Modal>
-      </span>
+      </>
     )
   }
 }
@@ -849,13 +863,16 @@ export const inject = ['locale', 'slots', 'sessions', 'inputTriggers', 'remote',
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, LABELS), `${NS}: locale`)
   ctx.effect(() => ctx.inputTriggers.registerSource(presetSwitchAlias(ctx.locale, ctx.sessions)), `${NS}: command alias`)
+  const hoverCapable = isHoverCapable()
   ctx.effect(() => ctx.slots.inject('conversation.session.header.actions', () => ctx.slots.register({
     name: 'conversation.session.header.actions',
-    id: 'preset-switch',
-    // The shipped preset label sits at -10; the chevron follows it.
-    order: -9,
+    id: 'agent-preset',
+    // Shadow the shipped read-only AgentPresetLabel (priority 0, order -10) so
+    // the label and its slide-out chevron live inside one HeaderBadge.
+    order: -10,
+    priority: -1,
     locale: NS,
-  }, createModeButton(ctx))), `${NS}: header action`)
+  }, createModeButton(ctx, !hoverCapable))), `${NS}: header action`)
 }
 
 // Exposed for the node test only; the page never reads this field.

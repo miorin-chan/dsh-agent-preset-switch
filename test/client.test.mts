@@ -24,9 +24,10 @@ function makeElement(type, props = {}, key) {
 
 /** React, jsx-runtime, and primitives stubs: enough for component trees, no page needed. */
 const reactStub = {
+  createElement: (type, props, ...children) => ({ type, props: props ?? {}, children: children.flat() }),
   useState: value => [typeof value === 'function' ? value() : value, () => undefined],
   useEffect: () => undefined,
-  useRef: () => ({ current: null }),
+  useRef: initial => ({ current: initial ?? null }),
   useMemo: factory => factory(),
 }
 const jsxRuntimeStub = {
@@ -36,6 +37,7 @@ const jsxRuntimeStub = {
 }
 const primitivesStub = {
   Button: props => makeElement('Button', props),
+  IconAgentPresetOutlineRegular: props => makeElement('IconAgentPresetOutlineRegular', props),
   IconChevronDownOutlineRegular: props => makeElement('IconChevronDownOutlineRegular', props),
   Menu: props => makeElement('Menu', props),
   MenuItemButton: props => makeElement('MenuItemButton', props),
@@ -116,8 +118,9 @@ test('registers labels, the slash source, and the header action, then releases t
   assert.equal(Object.keys(registered.get('dsh-preset-switch')).length, 8, 'every locale has labels')
   assert.equal(slots.length, 1, 'one header action')
   assert.equal(slots[0].options.name, 'conversation.session.header.actions')
-  assert.equal(slots[0].options.id, 'preset-switch')
-  assert.equal(slots[0].options.order, -9, 'follows the shipped label at -10')
+  assert.equal(slots[0].options.id, 'agent-preset', 'shadows the shipped preset label cell')
+  assert.equal(slots[0].options.order, -10, 'keeps the shipped preset label position')
+  assert.equal(slots[0].options.priority, -1, 'outranks the shipped priority-0 read-only label')
   assert.equal(slots[0].options.locale, 'dsh-preset-switch')
   assert.equal(typeof slots[0].component, 'function')
 
@@ -260,25 +263,69 @@ test('a row id that now names another module is reported as a replacement', () =
   assert.deepEqual(impact.added.map(row => row.name), ['@deepseek-ai/dsh-workflow-native'])
 })
 
-test('renders the header chevron only when the session records a preset', () => {
+/** Find a node anywhere in a stubbed element tree. */
+function findNode(node, predicate) {
+  if (!node || typeof node !== 'object') return undefined
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      const hit = findNode(item, predicate)
+      if (hit !== undefined) return hit
+    }
+    return undefined
+  }
+  if (predicate(node)) return node
+  return findNode(node.children, predicate)
+}
+
+const badgeOf = tree => findNode(tree, node => node.props?.['data-session-preset-label'] !== undefined)
+const menuSlotOf = tree => findNode(tree, node => node.props?.['data-header-badge-action-slot'] !== undefined)
+const menuOf = tree => findNode(tree, node => node.type === primitivesStub.Menu)
+const triggerOf = tree => menuOf(tree)?.props?.anchor
+
+test('renders the preset badge and collapsed chevron only when the session records a preset', () => {
   const { ctx, slots } = fakeContext()
+  ctx.locale.bind = ns => (
+    ns === 'settings.agentPreset'
+      ? key => ({ presetStandardName: 'Standard', presetStandardDescription: 'Default tools.' }[key] ?? key)
+      : key => key
+  )
   plugin.apply(ctx)
   const Component = slots[0].component
   assert.equal(Component({ sessionId: 'session-1', t: key => key, useProjection: () => undefined }), null)
 
   const tree = Component({ sessionId: 'session-1', t: key => key, useProjection: () => 'standard' })
-  assert.equal(tree.type, 'span')
-  assert.equal(tree.props['data-open'], false, 'the picker starts closed')
-  const menu = tree.children.find(child => child?.type === primitivesStub.Menu)
-  assert.ok(menu, 'wraps the trigger in a native Menu')
+  const badge = badgeOf(tree)
+  assert.ok(badge, 'renders one unified HeaderBadge')
+  assert.equal(badge.type, 'span')
+  assert.equal(badge.props['data-open'], false, 'the picker starts closed')
+  assert.equal(badge.props.style.gap, '4px')
+  const icon = findNode(badge, node => node.type === primitivesStub.IconAgentPresetOutlineRegular)
+  assert.ok(icon, 'renders the shipped agent-preset glyph')
+  assert.equal(icon.props.size, 14)
+  const text = findNode(badge, node => node.props?.['data-header-badge-text'] !== undefined)
+  assert.deepEqual(text.children, ['Standard'])
+  assert.equal(text.props.title, 'Default tools.')
+
+  const slot = menuSlotOf(badge)
+  assert.equal(slot.props.style.width, 0)
+  assert.equal(slot.props.style.marginInlineStart, '-4px')
+  assert.equal(slot.props.style.overflow, 'clip')
+  assert.match(slot.props.style.transition, /width 160ms/)
+
+  const menu = menuOf(slot)
+  assert.ok(menu, 'wraps the trigger in a native Menu inside the clipped slot')
   const trigger = menu.props.anchor
-  assert.ok(trigger, 'the chevron button renders beside the shipped label')
+  assert.ok(trigger, 'the chevron button renders inside the shared HeaderBadge')
   assert.equal(trigger.props.className, 'dshps-trigger')
   assert.equal(trigger.props['aria-haspopup'], 'menu')
   assert.equal(trigger.props['aria-expanded'], false)
+  assert.equal(trigger.props.style.width, '24px')
+  assert.equal(trigger.props.style.height, '24px')
+  assert.equal(trigger.props.style.opacity, 0)
+  assert.equal(trigger.props.style.transform, 'translateX(-10px)')
+  assert.equal(trigger.props.style.pointerEvents, 'none')
   const [glyph] = trigger.children
   assert.equal(glyph.type, primitivesStub.IconChevronDownOutlineRegular)
-  assert.equal(glyph.props.className, 'dshps-chevron', 'only the glyph moves within the button')
   assert.equal(glyph.props.size, 14)
   assert.equal('aria-hidden' in glyph.props, false, 'omits aria-hidden because IconProps excludes it')
 })
@@ -292,13 +339,13 @@ test('reopening waits for the roster and excludes the live preset even if the su
   let nextRef = 0
   t.mock.method(reactStub, 'useState', initial => {
     const index = nextState++
-    if (index >= state.length) return [initial, () => undefined]
+    if (index >= state.length) return [typeof initial === 'function' ? initial() : initial, () => undefined]
     return [state[index], update => {
       state[index] = typeof update === 'function' ? update(state[index]) : update
     }]
   })
   const buttonRef = { current: { getBoundingClientRect: () => ({ left: 100, bottom: 24 }) } }
-  t.mock.method(reactStub, 'useRef', () => nextRef++ === 1 ? buttonRef : { current: null })
+  t.mock.method(reactStub, 'useRef', initial => nextRef++ === 0 ? buttonRef : { current: initial ?? null })
 
   const props = {
     sessionId: 'session-1',
@@ -314,8 +361,6 @@ test('reopening waits for the roster and excludes the live preset even if the su
     nextRef = 0
     return slots[0].component(props)
   }
-  const menuOf = tree => tree.children.find(child => child?.type === primitivesStub.Menu)
-  const triggerOf = tree => menuOf(tree)?.props?.anchor
   const menuRows = () => {
     const menu = menuOf(render())
     assert.ok(menu)
@@ -326,9 +371,15 @@ test('reopening waits for the roster and excludes the live preset even if the su
   assert.equal(trigger.props.ref, buttonRef)
   trigger.props.onClick()
   const opened = render()
+  const openBadge = badgeOf(opened)
   const openMenu = menuOf(opened)
-  assert.equal(opened.props['data-open'], true, 'the chevron stays revealed once the picker opens')
+  assert.equal(openBadge.props['data-open'], true, 'the chevron stays revealed once the picker opens')
+  assert.equal(menuSlotOf(opened).props.style.width, '24px')
+  assert.equal(menuSlotOf(opened).props.style.marginInlineStart, 0)
   assert.equal(triggerOf(opened).props['aria-expanded'], true)
+  assert.equal(triggerOf(opened).props.style.opacity, 1)
+  assert.equal(triggerOf(opened).props.style.transform, 'none')
+  assert.equal(triggerOf(opened).props.style.pointerEvents, 'auto')
   assert.equal(openMenu.props.open, true)
   assert.equal(openMenu.props.portal, true)
   assert.equal(openMenu.props.align, 'start')
@@ -339,46 +390,66 @@ test('reopening waits for the roster and excludes the live preset even if the su
   assert.deepEqual(menuRows(), ['standard'], 'the current preset is excluded as soon as the roster arrives')
 })
 
-test('scopes pointer reveal to the adjacent preset label slot item and chevron', () => {
+test('reveals on badge hover or genuine keyboard focus and collapses after pointer/automatic focus', (t) => {
   const { ctx, slots } = fakeContext()
   plugin.apply(ctx)
-  const tree = slots[0].component({ sessionId: 'session-1', t: key => key, useProjection: () => 'standard' })
-  const [styles] = tree.children.find(child => child?.type === 'style').children
-  const [hoverRules] = styles.split('@media (hover: hover) {')[1].split('@media (hover: none), (any-pointer: coarse) {')
-  const revealRule = hoverRules.match(/([^{}]+)\{ --dshps-revealed: 1; \}/)
-  assert.deepEqual(revealRule?.[1].split(',').map(selector => selector.trim()), [
-    ":where([data-slot-item][data-plugin='@deepseek-ai/dsh-client-ui-agent-preset']:has(> :hover) + [data-slot-item]) > .dshps-root",
-    '.dshps-root:hover',
-  ])
-  assert.doesNotMatch(styles, /nIjNjW_label/, 'relies on the public list slot-item wrapper rather than a hashed CSS class')
-  assert.match(styles, /\.dshps-root:is\(\[data-open='true'\], :has\(\.dshps-trigger:focus-visible:not\(\[data-dsh-automatic-focus\]\)\)\)/)
-  assert.match(styles, /@media \(hover: none\), \(any-pointer: coarse\) \{\s*\.dshps-root \{ --dshps-revealed: 1; \}/)
+  const state = []
+  let nextState = 0
+  t.mock.method(reactStub, 'useState', initial => {
+    const index = nextState++
+    if (!(index in state)) state[index] = typeof initial === 'function' ? initial() : initial
+    return [state[index], update => {
+      state[index] = typeof update === 'function' ? update(state[index]) : update
+    }]
+  })
+  const render = () => {
+    nextState = 0
+    return slots[0].component({ sessionId: 'session-1', t: key => key, useProjection: () => 'standard' })
+  }
+
+  let tree = render()
+  assert.equal(menuSlotOf(tree).props.style.width, 0)
+  badgeOf(tree).props.onPointerEnter()
+  tree = render()
+  assert.equal(menuSlotOf(tree).props.style.width, '24px')
+  assert.equal(triggerOf(tree).props.style.opacity, 1)
+  badgeOf(tree).props.onPointerLeave()
+  tree = render()
+  assert.equal(menuSlotOf(tree).props.style.width, 0)
+
+  triggerOf(tree).props.onFocus({ currentTarget: { matches: selector => selector === ':focus-visible', hasAttribute: () => false } })
+  tree = render()
+  assert.equal(menuSlotOf(tree).props.style.width, '24px')
+
+  // DSH's focusWithoutRing() sets data-dsh-automatic-focus when dismissing a menu.
+  triggerOf(tree).props.onFocus({
+    currentTarget: {
+      matches: selector => selector === ':focus-visible',
+      hasAttribute: name => name === 'data-dsh-automatic-focus',
+    },
+  })
+  tree = render()
+  assert.equal(menuSlotOf(tree).props.style.width, 0)
+
+  const [styles] = findNode(tree, node => node.type === 'style').children
+  assert.doesNotMatch(styles, /nIjNjW_label|data-slot-item/, 'uses HeaderBadge instead of fragile sibling DOM selectors')
+  assert.match(styles, /@container \(max-width: 540px\)/)
+  assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/)
 })
 
-test('slides the clipped slot and glyph without moving or highlighting the button at rest', () => {
-  const { ctx, slots } = fakeContext()
-  plugin.apply(ctx)
-  const tree = slots[0].component({ sessionId: 'session-1', t: key => key, useProjection: () => 'standard' })
-  const [styles] = tree.children.find(child => child?.type === 'style').children
-  const rule = selector => styles.split(`${selector} {`)[1]?.split('}')[0] ?? ''
-  const pairedItem = "[data-slot-item][data-plugin='@deepseek-ai/dsh-client-ui-agent-preset']:has(> *)"
-  assert.match(rule('.dshps-root'), /width: 24px; overflow: clip;/)
-  assert.match(rule('.dshps-root'), /--dshps-revealed: 1;/)
-  assert.match(rule('.dshps-root'), /transition: width 160ms/)
-  assert.match(rule(`:where(${pairedItem} + [data-slot-item]) > .dshps-root`), /--dshps-revealed: 0;/)
-  assert.match(rule(`:where(${pairedItem} + [data-slot-item]) > .dshps-root`), /width: calc\(28px \* var\(--dshps-revealed, 1\)\);/)
-  assert.match(rule(`:where(${pairedItem} + [data-slot-item]) > .dshps-root`), /margin-inline-start: -10px;/)
-  assert.match(rule(`:where(${pairedItem} + [data-slot-item] > .dshps-root) .dshps-trigger`), /margin-inline-start: 4px;/)
-  assert.match(rule('.dshps-trigger'), /width: 24px; height: 24px;/)
-  assert.doesNotMatch(rule('.dshps-trigger'), /\b(?:transform|translate|inset-inline-start):/)
-  assert.match(rule('.dshps-chevron'), /inset-inline-start: calc\(-10px \* \(1 - var\(--dshps-revealed, 1\)\)\);/)
-  assert.match(rule('.dshps-chevron'), /transition: inset-inline-start 160ms ease, opacity 120ms ease;/)
-  assert.match(rule('.dshps-trigger'), /background: transparent;/)
-  assert.doesNotMatch(rule('.dshps-trigger'), /transition:[^;]*\b(?:all|background(?:-color)?)\b/)
-  assert.match(rule('.dshps-trigger:hover:not(:disabled)'), /background: var\(--dsw-alias-interactive-bg-hover\);/)
-  assert.doesNotMatch(styles, /\.dshps-trigger\[aria-expanded[^}]*background/)
-  assert.match(styles, /@container \(max-width: 540px\) \{\s*\.dshps-root \{ --dshps-revealed: 1; width: 24px; margin-inline-start: 0; \}\s*\.dshps-trigger \{ margin-inline-start: 0; \}/)
-  assert.match(styles, /@media \(prefers-reduced-motion: reduce\) \{\s*\.dshps-root, \.dshps-chevron \{ transition: none; \}/)
+test('keeps the switcher visible on devices without pointer hover', () => {
+  const origMatchMedia = globalThis.window.matchMedia
+  globalThis.window.matchMedia = () => ({ matches: false })
+  try {
+    const { ctx, slots } = fakeContext()
+    plugin.apply(ctx)
+    const tree = slots[0].component({ sessionId: 'session-1', t: key => key, useProjection: () => 'standard' })
+    assert.equal(menuSlotOf(tree).props.style.width, '24px')
+    assert.equal(triggerOf(tree).props.style.opacity, 1)
+    assert.equal(triggerOf(tree).props.style.pointerEvents, 'auto')
+  } finally {
+    globalThis.window.matchMedia = origMatchMedia
+  }
 })
 
 test('closes Menu when Modal opens and uses native Tag tones and Button variants', () => {
@@ -403,7 +474,7 @@ test('closes Menu when Modal opens and uses native Tag tones and Button variants
     let nextState = 0
     reactStub.useState = initial => {
       const index = nextState++
-      if (index >= state.length) return [initial, () => undefined]
+      if (index >= state.length) return [typeof initial === 'function' ? initial() : initial, () => undefined]
       return [state[index], update => {
         state[index] = typeof update === 'function' ? update(state[index]) : update
       }]
@@ -413,12 +484,13 @@ test('closes Menu when Modal opens and uses native Tag tones and Button variants
   const origUseState = reactStub.useState
   try {
     const tree = renderWithState()
-    assert.equal(tree.props['data-open'], true)
-    const menu = tree.children.find(child => child?.type === primitivesStub.Menu)
+    assert.equal(badgeOf(tree).props['data-open'], true)
+    assert.equal(menuSlotOf(tree).props.style.width, '24px', 'keeps the chevron visible while confirmation modal is open')
+    const menu = menuOf(tree)
     assert.equal(menu.props.open, false, 'menu closes while confirmation modal is active')
     assert.equal(menu.props.anchor.props['aria-expanded'], false)
 
-    const modal = tree.children.find(child => child?.type === primitivesStub.Modal)
+    const modal = findNode(tree, child => child?.type === primitivesStub.Modal)
     assert.ok(modal)
     assert.equal(modal.props.open, true)
     assert.equal(modal.props.tone, 'warning')
@@ -460,7 +532,7 @@ test('supplies confirmClose in every locale and omits manual popup styles', () =
     assert.ok(typeof entry.confirmClose === 'string' && entry.confirmClose.trim().length > 0, `${locale} confirmClose`)
   }
   const tree = slots[0].component({ sessionId: 'session-1', t: key => key, useProjection: () => 'standard' })
-  const [styles] = tree.children.find(child => child?.type === 'style').children
+  const [styles] = findNode(tree, child => child?.type === 'style').children
   assert.doesNotMatch(styles, /\.dshps-(?:backdrop|dialog|button|chip)\b/)
 })
 
@@ -514,11 +586,11 @@ test('resolves built-in chat preset name and description from settings.agentPres
   let nextState = 0
   t.mock.method(reactStub, 'useState', initial => {
     const index = nextState++
-    if (index >= state.length) return [initial, () => undefined]
+    if (index >= state.length) return [typeof initial === 'function' ? initial() : initial, () => undefined]
     return [state[index], () => undefined]
   })
   const tree = slots[0].component({ sessionId: 'session-1', t: key => key, useProjection: () => 'standard' })
-  const menu = tree.children.find(child => child?.type === primitivesStub.Menu)
+  const menu = menuOf(tree)
   const items = menu.children.flat().filter(child => child?.type === primitivesStub.MenuItemButton)
   assert.deepEqual(items.map(item => item.props.key), ['chat'])
   const [content] = items[0].children

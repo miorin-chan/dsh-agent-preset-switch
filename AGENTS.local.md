@@ -49,7 +49,8 @@ Node.js 22.18 or newer runs the `.test.mts` files directly.
   serializes switches per Agent, calls `agentPresets.recompose()`, and appends the `agent-preset/selected` event.
 - `tsconfig.json`, `scripts/build.mts`, and `scripts/sync-types.mts` are the TypeScript base copied
   from the workspace `tools/dsh-plugin-ts/` template.
-  Browser UI components and icons reuse `@deepseek-ai/dsh-client-ui-primitives` seeded in the Host module table;
+  Browser UI components and icons reuse `@deepseek-ai/dsh-client-ui-primitives` seeded in the Host module table,
+  and the header badge layout and slide-out reveal mechanism come from `@miorin/dsh-header-badge` inlined at build time;
   other `@deepseek-ai/*` imports are `import type` only, so neither artifact bundles internal DSH code.
 - The session-log scan reads the typed `SessionEvent` union from `@deepseek-ai/dsh-session`;
   the `compaction/*` members arrive through `@deepseek-ai/dsh-compaction/types`.

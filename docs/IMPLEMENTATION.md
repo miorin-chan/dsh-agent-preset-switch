@@ -21,16 +21,17 @@ Host 命令接受任意已声明、可挂载的 `preset-id`，不重复 Client �
 
 ## Client：标题栏入口与动态行差分
 
-- **插槽与控件复用**：入口注册在 `conversation.session.header.actions`（`order: -9`，紧跟官方只读模式名 `-10`），
-  复用 `@deepseek-ai/dsh-client-ui-primitives` 提供的 `Menu`、`MenuItemButton`、`Modal`、`Button`、
-  `Tag` 与 `IconChevronDownOutlineRegular`，仅保留触发器悬停展开与弹层换行的少量 `--dsw-alias-*` 主题 token 样式。
-- **锚定与交互**：利用 DSH 0.3 `list` 槽的行根包装识别紧邻的官方预设标签
-  （`[data-slot-item][data-plugin='@deepseek-ai/dsh-client-ui-agent-preset']`）；
-  chevron 平时收起为零宽，悬停预设名、按钮自身或键盘可见聚焦（排除 `data-dsh-automatic-focus`）时，
-  与 `dsh-workspace-title-badge` 一致以 160ms 展开 28px 槽位（4px 间距 + 24px 按钮）并从 -10px 处滑出、120ms 淡入。
-  官方标签不存在、为空或窄容器隐藏、设备不支持悬停或有粗略指针时退化为常显；
-  当已开始会话仍可由输入框选择预设（`agentPresetSelectable === true`）且官方标题标签让位隐藏时，本入口随之隐藏。
-  菜单使用 `Menu` 的 `portal` 模式并借助 CSS Anchor Positioning 锚定在触发器底边下方 6px；
+- **插槽与控件复用**：入口以 `id: 'agent-preset'`、`order: -10`、
+  `priority: -1` 注册到 `conversation.session.header.actions`，
+  使用 DSH 0.3 `list` 槽同 `id` 遮蔽机制接管官方 `priority: 0` 只读标签（停用或卸载时自动恢复官方标签）；
+  通过构建期内联包 `@miorin/dsh-header-badge` 与 `dsh-workspace-title-badge` 共用同一套标题栏标签布局、
+  4px 间距与滑出按钮状态机，并复用 `@deepseek-ai/dsh-client-ui-primitives` 提供的 `Menu`、`MenuItemButton`、
+  `Modal`、`Button`、`Tag`、`IconAgentPresetOutlineRegular` 与 `IconChevronDownOutlineRegular`。
+- **锚定与交互**：按钮槽平时收起为零宽（`overflow: clip`、`margin-inline-start: -4px`），悬停标签、
+  按钮获得可见键盘焦点（排除 `data-dsh-automatic-focus`）或弹层打开时以 160ms 展开为 24×24px（-10px → 0 滑出、
+  120ms 淡入）；无悬停能力设备常驻；窄容器（`<= 540px`）沿用官方标签规则先隐藏图标与文字而保留 24px 切换按钮；
+  当已开始会话仍可由输入框选择预设（`agentPresetSelectable === true`）时随之隐藏。
+  菜单使用 `Menu` 的 `portal` 模式并直接锚定在 24×24px 按钮自身（无额外水平外边距偏移），顶边距底边 6px；
   打开确认框时自动收起菜单并交由 `Modal` 管理遮罩、焦点与 Escape 返回。
 - **动态影响分析**：菜单每次打开从 `agentPresets.list` 重新读取健康定义；
   点击目标后通过 `agentPresets.read` 读取当前与目标声明，
