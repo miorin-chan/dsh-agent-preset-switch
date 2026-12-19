@@ -6,7 +6,7 @@ These project rules take precedence where the two conflict.
 ## Scope
 
 `@miorin/dsh-agent-preset-switch` lets the owner switch an idle session’s agent preset in Desktop or Web.
-Keep the existing `dsh-preset-switch` toggle ID and the original GitHub repository URL.
+Keep the existing `dsh-preset-switch` toggle ID; the source repository lives at `miorin-chan/dsh-agent-preset-switch`.
 
 ## Project documentation
 

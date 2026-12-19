@@ -1,6 +1,6 @@
 {
   "name": "@miorin/dsh-agent-preset-switch",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "license": "MIT",
   "description": "Switches a session's Agent preset while it is idle, warning only when the new mode removes or disables plugins.",
   "type": "module",
@@ -95,14 +95,15 @@
     "typescript": "5.7.3"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/miorin-chan/dsh-preset-switch.git"
+    "url": "git+https://github.com/miorin-chan/dsh-agent-preset-switch.git"
   },
-  "homepage": "https://github.com/miorin-chan/dsh-preset-switch#readme",
+  "homepage": "https://github.com/miorin-chan/dsh-agent-preset-switch#readme",
   "bugs": {
-    "url": "https://github.com/miorin-chan/dsh-preset-switch/issues"
+    "url": "https://github.com/miorin-chan/dsh-agent-preset-switch/issues"
   }
 }

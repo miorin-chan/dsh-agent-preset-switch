@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.6 — 2026-12-19
 
-- Rename the package to `@miorin/dsh-agent-preset-switch` and keep the `dsh-preset-switch` toggle ID.
+- Rename the package to `@miorin/dsh-agent-preset-switch` and move the GitHub repository
+  to `miorin-chan/dsh-agent-preset-switch`, keeping the `dsh-preset-switch` toggle ID.
   Require DSH `>=0.3.0-rc.4 <0.3.1-0`.
 - Replace the Host command and aliases with one localized `/agent-preset-switch` picker
   and exact `/agent-preset-switch <preset-id>` input for the owner in Desktop and Web.
