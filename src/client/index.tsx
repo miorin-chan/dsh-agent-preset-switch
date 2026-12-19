@@ -59,7 +59,7 @@ const STYLES = `${HEADER_BADGE_CSS}
 @container (max-width: 540px) {
   .dshps-badge > [data-header-badge-icon],
   .dshps-badge > [data-header-badge-text],
-  .dshps-chevron { display: none; }
+  .dshps-chevron { display: none !important; }
   .dshps-compact-icon { display: block; }
   .dshps-badge > [data-header-badge-action-slot] { width: 24px !important; margin-inline-start: 0 !important; }
   .dshps-badge [data-header-badge-action] { opacity: 1 !important; transform: none !important; pointer-events: auto !important; }

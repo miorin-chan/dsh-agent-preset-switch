@@ -102,6 +102,7 @@ test('hover and keyboard focus reveal the action, automatic focus does not', t =
   const styles = element(render(), 'style').props.children
   assert.match(styles, /nav:has\(\+ div > \[data-slot="conversation\.session\.header\.actions"\] \[data-header-badge\]\)/)
   assert.match(styles, /@container \(max-width: 540px\)/)
+  assert.match(styles, /\.dshps-chevron \{ display: none !important; \}/)
   assert.match(styles, /\.dshps-compact-icon \{ display: block; \}/)
   assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/)
   assert.doesNotMatch(styles, /nIjNjW_label|data-slot-item|\.dshps-(?:backdrop|dialog|button|chip)\b/)
