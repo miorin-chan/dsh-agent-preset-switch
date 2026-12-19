@@ -33,13 +33,13 @@ Run `pnpm install --frozen-lockfile` in the source directory, then select it und
 
 **Header menu**
 
-<picture> <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/entry-dark.png"> <img width="275"
+<picture> <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/entry-dark.png"> <img width="326"
 alt="Earlier header preset switcher menu in Chinese" src="docs/assets/screenshots/entry-light.png"> </picture>
 
 **Confirmation**
 
 <picture> <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/main-dark.png">
-<img width="339" alt="Earlier preset switch confirmation listing removed and added plugin rows in Chinese"
+<img width="390" alt="Earlier preset switch confirmation listing removed and added plugin rows in Chinese"
 src="docs/assets/screenshots/main-light.png"> </picture>
 
 [Project documentation](docs/README.md)
