@@ -20,7 +20,7 @@ function open(render) {
 test('apply replaces the shipped preset cell and releases the slot and locale namespace on unload', t => {
   const { plugin, slots, translate, app, unload } = createClient(t)
   assert.deepEqual(new Set(plugin.inject), new Set([
-    'locale', 'slots', 'sessions', 'inputTriggers', 'commandUi', 'remote', 'remote.agentPresets',
+    'locale', 'slots', 'sessions', 'inputTriggers', 'commandUi', 'conversation', 'remote', 'remote.agentPresets',
   ]))
   assert.equal(slots.length, 1)
   assert.deepEqual(slots[0].options, {

@@ -99,6 +99,9 @@ const STYLES = `
 .dshps-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; }
 .dshps-chips > li { min-width: 0; max-width: 100%; }
 .dshps-tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.dshps-chips .dshps-tag[data-tone='danger'] {
+  color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 55%, var(--dsw-alias-label-primary));
+}
 `
 
 type RosterState =
@@ -334,7 +337,7 @@ function createModeButton(ctx: ClientContext, alwaysVisible: boolean, commands: 
 type ModeButtonProps = PropsRuntime<'conversation.session.header.actions'> & PropsLocale<typeof NS>
 
 /** Services this module needs before `apply` runs. */
-export const inject = ['locale', 'slots', 'sessions', 'commandUi', 'inputTriggers', 'remote', 'remote.agentPresets']
+export const inject = ['locale', 'slots', 'sessions', 'commandUi', 'conversation', 'inputTriggers', 'remote', 'remote.agentPresets']
 
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, LABELS), `${NS}: locale`)

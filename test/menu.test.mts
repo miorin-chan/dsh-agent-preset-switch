@@ -131,9 +131,9 @@ test('native confirmation requires acknowledgement, can be cancelled and submits
   await popup.select(0)
   const option = popupState().confirming
   assert.equal(option.id, 'minimal')
-  assert.match(option.confirmation.description, /Removed.*tool-fs/)
-  assert.match(option.confirmation.description, /Disabled.*subagents/)
-  assert.match(option.confirmation.description, /Added.*extra/)
+  assert.equal(option.confirmation.description,
+    '[Removed] tool-fs. [Disabled] subagents. [Added] extra.')
+  assert.match(option.confirmation.acknowledgeLabel, /next turn/)
   await popup.confirm()
   assert.equal(popupState().confirming, option)
   popup.acknowledge(true)
@@ -211,6 +211,29 @@ test('direct ID entry uses the mounted header dialog and keeps the draft on canc
       : { kind: 'error', text: LABELS.zh.cancelled })
     if (!accept) assert.equal(app.input.state.getSnapshot().draft, `${token} minimal`)
     assert.equal(element(render(), 'Modal').props.open, false)
+  }
+  assert.deepEqual(posts, [preview, preview, confirmed])
+})
+
+test('immediate retry replaces the inline cancellation without clearing or rewriting the draft', async t => {
+  const { app, render, posts } = createClient(t)
+  render()
+  const claim = await claimLine(app, 'minimal')
+  const { state } = app.input
+  const before = state.getSnapshot()
+  const notify = t.mock.method(app.input, 'notify')
+  for (const accept of [false, true]) {
+    state.set({ ...before, phase: 'submitting' })
+    const pending = claim.submit('minimal', app.actx, [])
+    await app.flush()
+    const modal = element(render(), 'Modal')
+    elements(modal.props.footer, 'Button')[Number(accept)].props.onClick()
+    const outcome = await pending
+    assert.equal(outcome.kind, accept ? 'success' : 'error')
+    if (accept) assert.equal(outcome.text, LABELS.en.success)
+    state.set({ ...state.getSnapshot(), phase: 'plain' })
+    if (!accept) assert.deepEqual(state.getSnapshot(), before)
+    assert.deepEqual(notify.mock.calls.map(call => call.arguments), [['info', LABELS.en.cancelled]])
   }
   assert.deepEqual(posts, [preview, preview, confirmed])
 })

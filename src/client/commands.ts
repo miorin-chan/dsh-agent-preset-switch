@@ -2,6 +2,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { ISessions } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import type { CommandUiContract, SelectOption } from '@deepseek-ai/dsh-client-ui-commands/client'
+import type { IConversation } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { CommandClaim, InputTriggerServiceContract } from '@deepseek-ai/dsh-client-ui-input-trigger/client'
 import { IconAgentPresetOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
@@ -15,6 +16,7 @@ export interface Services {
   locale: LocaleRuntime
   sessions: ISessions
   commandUi: CommandUiContract
+  conversation: Pick<IConversation, 'input'>
   inputTriggers: InputTriggerServiceContract
   effect: Context['effect']
 }
@@ -162,7 +164,10 @@ export function registerCommands(ctx: Services) {
               detail: [label === preset.id ? undefined : preset.id, description].filter(Boolean).join(' · '),
               confirmation: lossy(preset.impact) ? {
                 title: t('confirmTitle', { name: label }), acknowledgeLabel: t('acknowledge'),
-                description: [...groups(preset.impact).map(g => `${t(g.key)} · ${g.rows.join(', ')}`), t('confirmNote')].join('\n'),
+                // RiskConfirmation collapses line breaks. Give each group a visible boundary.
+                description: groups(preset.impact).map(g => t('impactGroup', {
+                  action: t(g.key), plugins: g.rows.join(', '),
+                })).join(' '),
                 cancelLabel: t('confirmCancel'), confirmLabel: t('confirmApply'),
               } : undefined,
             }
@@ -186,6 +191,22 @@ export function registerCommands(ctx: Services) {
     }
   }, `${NS}: picker`)
 
+  // rc.4 preserves a submitted draft only on failure. It publishes the notice
+  // before the settled input state, so use that transition to give cancellation
+  // the same inline status slot as success, without rewriting the editor.
+  function inlineCancellation(actx: Context, text: string, active: () => boolean) {
+    if (!active()) return
+    const input = ctx.conversation.input.for(actx)
+    if (input.state.getSnapshot().phase !== 'submitting') return
+    const off = input.state.subscribe(() => {
+      if (input.state.getSnapshot().phase === 'submitting') return
+      off()
+      lifetime.signal.removeEventListener('abort', off)
+      if (active()) input.notify('info', text)
+    })
+    lifetime.signal.addEventListener('abort', off, { once: true })
+  }
+
   // A client popup handles bare Enter only. Claim the exact argument spelling
   // without contributing another menu row or a second executable host command.
   function claim(sessionId: SessionId): CommandClaim {
@@ -202,7 +223,11 @@ export function registerCommands(ctx: Services) {
           const { from, presets } = await preview(sessionId)
           const preset = presets.find(p => p.id === id)
           if (!preset || !live()) return { kind: 'error', text: t('unavailable') }
-          if (!await choose(sessionId, from, preset)) return { kind: 'error', text: t('cancelled') }
+          if (!await choose(sessionId, from, preset)) {
+            const text = t('cancelled')
+            inlineCancellation(actx, text, () => live() && dialogs.has(sessionId))
+            return { kind: 'error', text }
+          }
           return { kind: 'success', text: t('success') }
         } catch (error) {
           return { kind: 'error', text: error instanceof Error ? error.message : t('failed') }

@@ -103,6 +103,7 @@ export function createClient(t: TestContext, { locale = 'en', hover = true } = {
   } })
   const ctx = {
     commandUi: app.commandUi, inputTriggers: app.inputTriggers, locale: app.locale,
+    conversation: { input: { for(actx) { assert.equal(actx, app.actx); return app.input } } },
     remote: { agentPresets: { list: async () => ({ ok: true, value: { presets: host.presets } }) } },
     sessions: {
       binding: id => id === preview.sessionId ? binding : undefined,

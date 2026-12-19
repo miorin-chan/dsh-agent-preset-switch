@@ -9,6 +9,9 @@
   Old drafts are not migrated. Unrecognized commands may be sent as chat messages.
 - Use the same preset inventory and Host checks for the header, picker and direct input.
   Exclude broken presets and require confirmation only when an enabled plugin row would be removed or disabled.
+- Keep the draft and focus on cancellation.
+  An immediate retry replaces the cancellation notice with its result.
+  Improve impact tag contrast, separate risk groups and shorten the Spanish menu description.
 
 ## 0.1.5 — 2026-12-17
 
