@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Sitzungsmodus wechseln",
-    "description": "Ist die Sitzung inaktiv, lässt sich der Modus über den Pfeil neben dem aktuellen Modusnamen in der Kopfzeile wechseln. Eine Bestätigung ist nur nötig, wenn der neue Modus Plugins entfernt oder deaktiviert."
+    "title": "Agentenvoreinstellung wechseln",
+    "description": "Wenn die Sitzung inaktiv ist, kannst du die Agentenvoreinstellung über die Kopfzeile oder mit /agent-preset-switch wechseln. Werden dabei Plugins entfernt oder deaktiviert, wirst du vorher um Bestätigung gebeten."
   }
 }

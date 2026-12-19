@@ -1,5 +1,4 @@
-# Activates the bundle. The Host half registers `/preset-switch`; the Client half
-# ships through package.json `dsh.client` and adds the header control.
+# The row identifies the existing Atlas toggle independently of the package name.
 - insert:
     - id: dsh-preset-switch
-      name: '@miorin/dsh-preset-switch'
+      name: '@miorin/dsh-agent-preset-switch'

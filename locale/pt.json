@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Mudar o modo da sessão",
-    "description": "Quando a sessão está inativa, podes mudar de modo pela seta junto ao nome do modo atual no cabeçalho. Só pede confirmação se o novo modo remover ou desativar plugins."
+    "title": "Mudar a predefinição do agente",
+    "description": "Quando a sessão está inativa, podes mudar a predefinição do agente no cabeçalho ou com /agent-preset-switch. Se a mudança remover ou desativar plugins, ser-te-á pedida uma confirmação."
   }
 }

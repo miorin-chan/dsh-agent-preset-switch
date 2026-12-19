@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Changer le mode de la session",
-    "description": "Quand la session est inactive, la flèche à côté du nom du mode actuel, dans l’en-tête, permet de changer de mode. Une confirmation est requise uniquement si le nouveau mode supprime ou désactive des plugins."
+    "title": "Changer de préréglage de l’agent",
+    "description": "Quand la session est inactive, changez le préréglage de l’agent depuis l’en-tête ou avec /agent-preset-switch. Une confirmation vous sera demandée si le changement supprime ou désactive des plugins."
   }
 }

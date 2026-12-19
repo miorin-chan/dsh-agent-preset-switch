@@ -1,3 +1,3 @@
-![Mode switch confirmation listing removed and added plugin rows in the Chinese interface](assets/screenshots/main-light.png)
+![An earlier preset switch dialog showing removed and added plugin rows in Chinese](assets/screenshots/main-light.png)
 
-[View user guide](https://github.com/miorin-chan/dsh-preset-switch/blob/main/README.md)
+[View the agent preset switching guide](https://github.com/miorin-chan/dsh-preset-switch/blob/main/README.md)

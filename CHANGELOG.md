@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Rename the package to `@miorin/dsh-agent-preset-switch` and keep the `dsh-preset-switch` toggle ID.
+  Require DSH `>=0.3.0-rc.4 <0.3.1-0`.
+- Replace the Host command and aliases with one localized `/agent-preset-switch` picker
+  and exact `/agent-preset-switch <preset-id>` input for the owner in Desktop and Web.
+  Old drafts are not migrated. Unrecognized commands may be sent as chat messages.
+- Use the same preset inventory and Host checks for the header, picker and direct input.
+  Exclude broken presets and require confirmation only when an enabled plugin row would be removed or disabled.
+
 ## 0.1.5 — 2026-12-17
 
 - Shadow the shipped `agent-preset` header cell (`order: -10`, `priority: -1`) and share `@miorin/dsh-header-badge`

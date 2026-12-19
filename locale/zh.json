@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "切换会话模式",
-    "description": "会话空闲时，可通过标题栏中当前模式名旁的箭头切换模式。只有新模式移除或停用插件时才需要确认。",
+    "title": "切换智能体预设",
+    "description": "会话空闲时，可通过标题栏或 /agent-preset-switch 切换智能体预设。如果切换会移除或停用插件，系统会先请你确认。",
     "detail": "docs/DETAIL.zh.md"
   }
 }

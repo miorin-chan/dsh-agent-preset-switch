@@ -1,19 +1,16 @@
 # AGENTS.local
 
-Project rules for this DSH plugin bundle.
-This file supplements [AGENTS.md](AGENTS.md); read that file first.
-Adjust or extend this file for the project.
-Where the two conflict, this file wins.
+Read [AGENTS.md](AGENTS.md) first.
+These project rules take precedence where the two conflict.
 
 ## Scope
 
-This bundle provides one behavior.
-Check whether new behavior belongs in its own bundle.
+`@miorin/dsh-agent-preset-switch` lets the owner switch an idle session’s agent preset in Desktop or Web.
+Keep the existing `dsh-preset-switch` toggle ID and the original GitHub repository URL.
 
 ## Project documentation
 
-- `README.md` is for users: installation, usage, commands, and limits.
-  Provide `README.zh.md` as its Chinese version.
+- Keep installation, commands and limits in [README.md](README.md) and [README.zh.md](README.zh.md).
 - [DESIGN.md](DESIGN.md) is the product design entry point.
   Read it before changing product behavior.
   It explains the user problem, intended experience, scope, and observable success criteria.
@@ -41,30 +38,26 @@ Check whether new behavior belongs in its own bundle.
 `npm run build:tools` compiles `.mts` tooling in `scripts/` to adjacent ignored `.mjs` files.
 Node.js 22.18 or newer runs the `.test.mts` files directly.
 
-- `src/client/index.tsx` is the browser half's source.
-  `node scripts/build.mjs` generates `client.js`, which Git ignores.
-  Read the mechanism note at the top of the source before changing it.
-  Do not hand-edit the artifact — the `--check` mode in `npm run check` keeps it in sync with the source.
-- `src/host/index.ts` is the Host half: it registers the `/preset-switch` command, owns the idle/compaction checks,
-  serializes switches per Agent, calls `agentPresets.recompose()`, and appends the `agent-preset/selected` event.
+- `src/client/index.tsx` owns the header entry and the native confirmation dialog.
+  `src/client/commands.ts` provides one localized `/agent-preset-switch` picker
+  and handles exact ID input without adding another candidate.
+  Keep UI text in `src/client/labels.ts` and plugin metadata in `locale/*.json`.
+- `src/protocol.ts` defines the shared contract.
+  `src/host/index.ts` handles the owner-only Fetch route, preset inventory, impact checks and commit.
+  Use this route for all three paths.
+  Do not register a Host command.
+- `node scripts/build.mjs` generates `client.js` and `index.js`.
+  Edit the TypeScript sources only.
 - `tsconfig.json`, `scripts/build.mts`, and `scripts/sync-types.mts` are the TypeScript base copied
   from the workspace `tools/dsh-plugin-ts/` template.
-  Browser UI components and icons reuse `@deepseek-ai/dsh-client-ui-primitives` seeded in the Host module table,
-  and the header badge layout and slide-out reveal mechanism come from `@miorin/dsh-header-badge` inlined at build time;
-  other `@deepseek-ai/*` imports are `import type` only, so neither artifact bundles internal DSH code.
-- The session-log scan reads the typed `SessionEvent` union from `@deepseek-ai/dsh-session`;
-  the `compaction/*` members arrive through `@deepseek-ai/dsh-compaction/types`.
-  Keep both in the program when editing the scan — that union is the reason this half is typed.
-- The Client half names its own services in a local interface because one tsconfig compiles both halves:
-  the Host and Client assemblies declare different `sessions` faces on the Cordis Context.
-  Do not read that merged `ctx.sessions` in the browser source.
-- Keep Plugin Manager metadata in `locale/*.json`, picker translations in `LABELS` in the browser source,
-  and shared slash-command translations and spellings in `src/command-locale.ts`.
-- [test/client.test.mts](test/client.test.mts) checks registration and cleanup, localized slash aliases,
-  and the picker’s row parser and change classification.
-- [test/command.test.mts](test/command.test.mts) covers idle/compaction refusals, the no-op case,
-  and the committed `agent-preset/selected` event.
-- Both tests load the built `client.js`/`index.js`, so the source migration does not change them.
+  Reuse `@deepseek-ai/dsh-client-ui-primitives` at runtime and inline `@miorin/dsh-header-badge` at build time.
+  Keep other DSH imports type-only.
+- The session-log scan reads the typed `SessionEvent` union from `@deepseek-ai/dsh-session`.
+  Keep `@deepseek-ai/dsh-compaction/types` in the program for the `compaction/*` members.
+- Keep Client service types local.
+  The shared tsconfig merges different Host and Client `ctx.sessions` contracts.
+- Check the Client in `test/client.test.mts`, the Host route in `test/command.test.mts`,
+  and native slash menu behavior in `test/menu.test.mts`.
 - `docs/scripts/reflow` is the standalone documentation formatter and requires Python 3.11 or newer.
 
 ## Reusing native DSH UI
@@ -101,8 +94,8 @@ Node.js 22.18 or newer runs the `.test.mts` files directly.
 
 ## Versioning
 
-Major version upgrades are the user's decision; regular iterations stay on the current major version.
-Update `CHANGELOG.md` when releasing.
+Follow [the release rules](AGENTS.md#release-versioning).
+Keep pending changes under `Unreleased` in `CHANGELOG.md`.
 
 ## Verification
 
@@ -112,7 +105,7 @@ Update `CHANGELOG.md` when releasing.
   and the pinned type packages in that order.
   Use `npm run build` to regenerate artifacts after editing the source.
 - After a DSH upgrade, run `node scripts/sync-types.mjs` to repin the type packages, then `npm run check`.
-- From the workspace root, run `node tools/new-dsh-plugin/cli.mts --check plugins/dsh-preset-switch`.
+- From the workspace root, run `node tools/new-dsh-plugin/cli.mts --check plugins/dsh-agent-preset-switch`.
 - Use a disposable profile for installation tests.
   Distinguish fixture results from observations in the UI.
 - After a DSH upgrade, run the tests and verify the behavior in the running UI.

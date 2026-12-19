@@ -1,27 +1,37 @@
-# dsh-preset-switch
+# Agent preset switch
 
 [简体中文](README.zh.md)
 
-Switch a session’s Agent preset while it is idle via the chevron beside the preset label
-in the session header, or with `/preset-switch <preset-id>`.
-Additive switches apply immediately; switching to a mode that removes
-or disables currently active plugin rows shows a confirmation dialog first.
+Change the agent preset for the next turn without starting a new session.
+Only the owner can switch presets in DSH Desktop or Web.
+Wait for the current turn and any compaction to finish.
 
-Only works while a session is idle (no active turn or compaction).
-Earlier turns keep their history; active goals, plans, background jobs, terminals,
-and subagents belonging to dropped plugins are not stopped or migrated.
+## Switch presets
 
-Requires DeepSeek Harness `0.2.2-rc.5` or newer.
-Enable **Agent mode switch** in **Session Modular Improvement Plan**, or run `pnpm install --frozen-lockfile`
-in this directory and select it in **Plugins → Add plugin** (or via `install_bundle`).
+- Hover over or focus the preset name in the session header, then use the arrow to choose a preset.
+- Run `/agent-preset-switch` to search the preset list.
+  The slash menu shows one entry in your interface language.
+- If you know the ID, enter `/agent-preset-switch <preset-id>` on its own, for example `/agent-preset-switch standard`.
 
-## Screenshots
+If the switch removes or disables an enabled plugin row, review the changes before confirming.
+The slash picker uses a checkbox. The header and direct ID entry open the same dialog.
+If the preset only adds plugins, the switch takes effect immediately.
 
-The DeepSeek Harness interface is shown in Chinese.
+The switcher skips broken presets and presets with conditional plugin rows.
+Earlier turns keep their history.
+Removing a plugin does not stop or migrate its goals, plans, background jobs, terminals or subagents.
 
-![Preset switch confirmation listing the plugin rows to remove or add](docs/assets/screenshots/main-light.png)
+**Check old drafts before sending.** Old commands are no longer recognized.
+Drafts are not migrated. Replace the old spelling to avoid sending the draft as a chat message.
 
-- Mode picker · [Light](docs/assets/screenshots/entry-light.png) · [Dark](docs/assets/screenshots/entry-dark.png)
-- Switch confirmation · [Light](docs/assets/screenshots/main-light.png) · [Dark](docs/assets/screenshots/main-dark.png)
+## Install from source
+
+`@miorin/dsh-agent-preset-switch` requires DeepSeek Harness `>=0.3.0-rc.4 <0.3.1-0`.
+Run `pnpm install --frozen-lockfile` in the source directory, then select it under **Plugins → Add plugin**.
+
+## Screenshots from an earlier version (Chinese)
+
+- Header menu · [Light](docs/assets/screenshots/entry-light.png) · [Dark](docs/assets/screenshots/entry-dark.png)
+- Confirmation · [Light](docs/assets/screenshots/main-light.png) · [Dark](docs/assets/screenshots/main-dark.png)
 
 [Project documentation](docs/README.md)

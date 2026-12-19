@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Cambiar el modo de la sesión",
-    "description": "Si la sesión está inactiva, puedes cambiar de modo con la flecha junto al nombre del modo actual en la cabecera. Solo se pide confirmación si el nuevo modo elimina o desactiva plugins."
+    "title": "Cambiar el ajuste preestablecido del agente",
+    "description": "Cuando la sesión esté inactiva, puedes cambiar el ajuste preestablecido del agente desde la cabecera o con /agent-preset-switch. Se te pedirá confirmación si el cambio elimina o desactiva plugins."
   }
 }

@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Agent mode switch",
-    "description": "Switches a session's Agent preset while it is idle. The preset button in the session header opens it; a confirmation appears only when the new mode removes or disables plugins.",
+    "title": "Agent preset switch",
+    "description": "When the session is idle, switch agent presets from the header or with /agent-preset-switch. You’ll be asked to confirm if the switch removes or disables plugins.",
     "detail": "docs/DETAIL.md"
   }
 }
