@@ -14,7 +14,7 @@
  * session or its header cancels the outstanding question.
  */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { isHoverCapable, renderHeaderBadge, useHeaderBadgeReveal } from '@miorin/dsh-header-badge'
+import { HEADER_BADGE_CSS, isHoverCapable, renderHeaderBadge, useHeaderBadgeReveal } from '@miorin/dsh-header-badge'
 import {
   Button,
   IconAgentPresetOutlineRegular,
@@ -52,18 +52,17 @@ const PRESET_BADGE_STYLE: CSSProperties = {
   color: 'var(--dsw-alias-label-tertiary)',
 }
 
-const STYLES = `
+const STYLES = `${HEADER_BADGE_CSS}
+.dshps-compact-icon { display: none; }
 /* Mirror AgentPresetLabel.module.css: drop the passive preset text first when
-   the title row narrows past 540px, keeping the compact 24px switcher reachable. */
+   the title row narrows past 540px, keeping a 24px preset-icon switcher. */
 @container (max-width: 540px) {
   .dshps-badge > [data-header-badge-icon],
-  .dshps-badge > [data-header-badge-text] { display: none; }
+  .dshps-badge > [data-header-badge-text],
+  .dshps-chevron { display: none; }
+  .dshps-compact-icon { display: block; }
   .dshps-badge > [data-header-badge-action-slot] { width: 24px !important; margin-inline-start: 0 !important; }
   .dshps-badge [data-header-badge-action] { opacity: 1 !important; transform: none !important; pointer-events: auto !important; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .dshps-badge > [data-header-badge-action-slot],
-  .dshps-badge [data-header-badge-action] { transition: none !important; }
 }
 .dshps-trigger:focus-visible:not([data-dsh-automatic-focus]) { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: -2px; }
 .dshps-menu[role='menu'] {
@@ -243,7 +242,12 @@ function createModeButton(ctx: ClientContext, alwaysVisible: boolean, commands: 
         'data-open': open || confirm !== null,
       },
       action: {
-        icon: <IconChevronDownOutlineRegular size={14} />,
+        icon: (
+          <>
+            <IconChevronDownOutlineRegular size={14} className="dshps-chevron" />
+            <IconAgentPresetOutlineRegular size={14} className="dshps-compact-icon" />
+          </>
+        ),
         label: t('triggerTitle'),
         expanded: menuOpen,
         keepRevealed: confirm !== null,

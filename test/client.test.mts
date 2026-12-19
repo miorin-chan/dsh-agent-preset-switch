@@ -4,6 +4,7 @@ import { LABELS } from '../src/client/labels.ts'
 import { confirmed, createClient, element, elements, preview } from './client-fixture.mts'
 
 const badge = tree => element(tree, node => 'data-session-preset-label' in node.props)
+const icon = tree => element(tree, node => 'data-header-badge-icon' in node.props)
 const slot = tree => element(tree, node => 'data-header-badge-action-slot' in node.props)
 const text = tree => element(tree, node => 'data-header-badge-text' in node.props)
 const menu = tree => element(tree, 'Menu')
@@ -54,11 +55,13 @@ test('renders a single badge with the built-in preset name, glyph and collapsed 
   const tree = render()
   const label = badge(tree)
   assert.equal(label.type, 'span')
+  assert.equal(label.props['data-header-badge'], '')
   assert.equal(label.props['data-open'], false)
   assert.equal(label.props.style.gap, '4px')
-  assert.equal(element(label, 'IconAgentPresetOutlineRegular').props.size, 14)
+  assert.equal(element(icon(label), 'IconAgentPresetOutlineRegular').props.size, 14)
   assert.equal(text(label).props.children, 'Standard')
   assert.equal(text(label).props.title, 'Default tools.')
+  assert.equal(text(label).props.style.maxWidth, 'var(--dsh-header-badge-max-width, 12em)')
   const action = slot(label)
   assert.equal(action.props.style.width, 0)
   assert.equal(action.props.style.marginInlineStart, '-4px')
@@ -73,7 +76,12 @@ test('renders a single badge with the built-in preset name, glyph and collapsed 
   assert.equal(button.props.style.opacity, 0)
   assert.equal(button.props.style.transform, 'translateX(-10px)')
   assert.equal(button.props.style.pointerEvents, 'none')
-  assert.equal(element(button, 'IconChevronDownOutlineRegular').props.size, 14)
+  const chevron = element(button, 'IconChevronDownOutlineRegular')
+  assert.equal(chevron.props.size, 14)
+  assert.equal(chevron.props.className, 'dshps-chevron')
+  const compact = element(button, 'IconAgentPresetOutlineRegular')
+  assert.equal(compact.props.size, 14)
+  assert.equal(compact.props.className, 'dshps-compact-icon')
 })
 
 test('hover and keyboard focus reveal the action, automatic focus does not', t => {
@@ -92,7 +100,9 @@ test('hover and keyboard focus reveal the action, automatic focus does not', t =
   focus(true)
   assert.equal(slot(render()).props.style.width, 0)
   const styles = element(render(), 'style').props.children
+  assert.match(styles, /nav:has\(\+ div > \[data-slot="conversation\.session\.header\.actions"\] \[data-header-badge\]\)/)
   assert.match(styles, /@container \(max-width: 540px\)/)
+  assert.match(styles, /\.dshps-compact-icon \{ display: block; \}/)
   assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/)
   assert.doesNotMatch(styles, /nIjNjW_label|data-slot-item|\.dshps-(?:backdrop|dialog|button|chip)\b/)
 })

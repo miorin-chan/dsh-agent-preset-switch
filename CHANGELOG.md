@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Adopt shared `HEADER_BADGE_CSS` and the tighter `12em` default badge cap from `@miorin/dsh-header-badge`
+  so the session title keeps its width ahead of header actions and hover-reveal does not shift the title.
+- Show the Agent preset icon instead of a bare chevron in the compact `<= 540px` header button.
+
 ## 0.1.6 — 2026-12-19
 
 - Rename the package to `@miorin/dsh-agent-preset-switch` and move the GitHub repository
