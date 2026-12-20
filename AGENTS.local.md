@@ -116,3 +116,6 @@ Keep pending changes under `Unreleased` in `CHANGELOG.md`.
   Keep the generated `AGENTS.md` byte-for-byte identical to the shared template.
 - When committing in the DSH sandbox, use `PREK_HOME="${TMPDIR:?}/prek-dsh" git commit -m "<commit message>"`
   to run the reflow hook with a writable cache and log directory.
+- Feature screenshots are defined in `scripts/shots.mts` and captured
+  with [`@miorin/dsh-plugin-shots`](https://github.com/miorin-chan/dsh-plugin-shots) (`npx @miorin/dsh-plugin-shots`,
+  or `--write` to update `docs/assets/screenshots/` in place).
