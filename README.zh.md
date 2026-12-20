@@ -33,11 +33,11 @@
 **标题栏菜单**
 
 <picture> <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/entry-dark.png">
-<img width="326" alt="旧版标题栏预设切换菜单" src="docs/assets/screenshots/entry-light.png"> </picture>
+<img width="275" alt="旧版标题栏预设切换菜单" src="docs/assets/screenshots/entry-light.png"> </picture>
 
 **切换确认**
 
 <picture> <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/main-dark.png"> <img
-width="390" alt="旧版切换智能体预设的确认框列出将移除和新增的插件行" src="docs/assets/screenshots/main-light.png"> </picture>
+width="339" alt="旧版切换智能体预设的确认框列出将移除和新增的插件行" src="docs/assets/screenshots/main-light.png"> </picture>
 
 [项目文档](docs/README.md)
