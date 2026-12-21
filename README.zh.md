@@ -25,7 +25,6 @@
 
 ## 从源码安装
 
-`@miorin/dsh-agent-preset-switch` 需要 DeepSeek Harness `>=0.3.0-rc.4 <0.3.1-0`。
 在源码目录运行 `pnpm install --frozen-lockfile`，然后从 **插件 → 添加插件** 选择该目录。
 
 ## 旧版界面截图

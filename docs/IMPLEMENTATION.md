@@ -12,7 +12,7 @@
   `src/client/labels.ts` 提供八种语言的界面文案。
 - `inputTriggers.registerSource` 只处理精确的 `/agent-preset-switch <preset-id>` 及其草稿恢复。
   `candidates` 返回 `[]`，无参输入交给选择器。
-  带参直输与标题栏共用原生 `Modal` 确认影响。DSH 0.3.0-rc.4 在命令成功时清空草稿。
+  带参直输与标题栏共用原生 `Modal` 确认影响。DSH 在命令成功时清空草稿。
   取消时保留失败返回值，在提交状态结束时用 `SessionInput.notify` 将提示放到输入框状态栏。
   成功重试会更新同一个位置。此实现依赖宿主先发布通知再更新输入状态，升级时应复验快速重试。
 

@@ -26,7 +26,6 @@ Drafts are not migrated. Replace the old spelling to avoid sending the draft as 
 
 ## Install from source
 
-`@miorin/dsh-agent-preset-switch` requires DeepSeek Harness `>=0.3.0-rc.4 <0.3.1-0`.
 Run `pnpm install --frozen-lockfile` in the source directory, then select it under **Plugins → Add plugin**.
 
 ## Screenshots from an earlier version (Chinese)
