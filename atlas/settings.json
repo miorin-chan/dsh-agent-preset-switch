@@ -5,6 +5,7 @@
     {
       "id": "enabled",
       "control": "switch",
+      "group": "@miorin/dsh-atlas-profile#assistant",
       "title": {
         "de": "Agentenvoreinstellung wechseln",
         "en": "Agent preset switch",
