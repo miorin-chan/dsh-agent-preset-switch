@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Agentenvoreinstellung wechseln",
-    "description": "Wenn die Sitzung inaktiv ist, kannst du die Agentenvoreinstellung über die Kopfzeile oder mit /agent-preset-switch wechseln. Werden dabei Plugins entfernt oder deaktiviert, wirst du vorher um Bestätigung gebeten."
+    "description": "Wechseln Sie die Agentenvoreinstellung einer inaktiven Sitzung über die Kopfzeile oder mit /agent-preset-switch. Werden dabei Plugins entfernt oder deaktiviert, werden Sie vorher gefragt."
   }
 }

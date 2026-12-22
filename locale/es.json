@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Cambiar el ajuste preestablecido del agente",
-    "description": "Cuando la sesión esté inactiva, puedes cambiar el ajuste preestablecido del agente desde la cabecera o con /agent-preset-switch. Se te pedirá confirmación si el cambio elimina o desactiva plugins."
+    "description": "Cambie el ajuste preestablecido del agente desde la cabecera o con /agent-preset-switch mientras la sesión esté inactiva. Se le pedirá confirmación si el cambio elimina o desactiva complementos."
   }
 }

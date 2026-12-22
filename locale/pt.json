@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Mudar a predefinição do agente",
-    "description": "Quando a sessão está inativa, podes mudar a predefinição do agente no cabeçalho ou com /agent-preset-switch. Se a mudança remover ou desativar plugins, ser-te-á pedida uma confirmação."
+    "description": "Mude a predefinição do agente pelo cabeçalho ou com /agent-preset-switch enquanto a sessão está inativa. Você precisará confirmar se a mudança remover ou desativar plug-ins."
   }
 }

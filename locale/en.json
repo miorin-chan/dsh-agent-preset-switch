@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Agent preset switch",
-    "description": "When the session is idle, switch agent presets from the header or with /agent-preset-switch. You’ll be asked to confirm if the switch removes or disables plugins.",
+    "description": "Switch agent presets from the session header or with /agent-preset-switch while the session is idle. You’ll be asked to confirm if this removes or disables plugins.",
     "detail": "docs/DETAIL.md"
   }
 }
