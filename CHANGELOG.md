@@ -1,10 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.1.7 — 2026-12-22
 
 - Adopt shared `HEADER_BADGE_CSS` and the tighter `12em` default badge cap from `@miorin/dsh-header-badge`
   so the session title keeps its width ahead of header actions and hover-reveal does not shift the title.
 - Show the Agent preset icon instead of a bare chevron in the compact `<= 540px` header button.
+- Expose the native plugin switch to Atlas, shorten the plugin detail page, and align localized copy
+  across eight locales.
 
 ## 0.1.6 — 2026-12-19
 
