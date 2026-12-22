@@ -179,7 +179,7 @@ export const LABELS: Record<BuiltInLocaleId, Record<LabelKey, string>> & Record<
     confirmApply: 'Cambiar',
     switching: 'Cambiando…',
     noDescription: 'Sin descripción.',
-    commandDescription: 'Cambiar con la sesión inactiva',
+    commandDescription: 'Elegir otro ajuste preestablecido con la sesión inactiva',
     hint: '<ID-del-ajuste>',
     placeholder: 'Buscar ajustes preestablecidos del agente…',
     noResults: 'No hay ajustes preestablecidos que coincidan con la búsqueda.',
