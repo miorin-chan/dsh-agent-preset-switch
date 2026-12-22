@@ -1,20 +1,22 @@
 import assert from 'node:assert/strict'
-import { baselinePreset, bySel, byText, demoPreset, seedDemoPreset, startDemoConversation, type Page, type Pilot } from '@miorin/dsh-plugin-shots'
+import { baselinePresetFor, bySel, byText, demoPresetFor, seedDemoPreset, startDemoConversation, type Page, type Pilot, type SceneContext } from '@miorin/dsh-plugin-shots'
 
-const trigger = bySel('.dshps-trigger[aria-label="切换智能体预设"]')
+const trigger = bySel('.dshps-trigger')
 const menu = bySel('.dshps-menu[role="menu"]')
-const option = byText(demoPreset.name, '.dshps-menu [role="menuitem"]')
+const optionFor = (name: string) => byText(name, '.dshps-menu [role="menuitem"]')
 const modal = bySel('[role="dialog"]:has(.dshps-section)')
-const heroPreset = bySel('button[title="选择新任务使用的 Agent 预设"]')
-const heroBaseline = byText(baselinePreset.name, '[role="menuitem"]')
 
-async function openPicker(page: Page) {
+async function openPicker(page: Page, { locale, pick }: SceneContext) {
+  const baselinePreset = baselinePresetFor(locale)
+  const option = optionFor(demoPresetFor(locale).name)
+  const heroPreset = bySel(`button[title="${pick('选择新任务使用的 Agent 预设', 'Choose the agent preset for your new task')}"]`)
+  const heroBaseline = byText(baselinePreset.name, '[role="menuitem"]')
   await page.waitFor(`Boolean(${heroPreset})`)
   assert.equal(typeof await page.click(heroPreset), 'object', 'Could not open the new-task preset picker')
   await page.waitFor(`Boolean(${heroBaseline})`)
   assert.equal(typeof await page.click(heroBaseline), 'object', 'Could not set the initial demo preset')
   await page.waitFor(`(${heroPreset})?.innerText.trim() === ${JSON.stringify(baselinePreset.name)}`)
-  await startDemoConversation(page)
+  await startDemoConversation(page, locale)
   await page.waitFor(`Boolean(${trigger})`)
   const badge = bySel('[data-session-preset-label]')
   const slot = `(${trigger})?.closest('[data-header-badge-action-slot]')`
@@ -26,12 +28,15 @@ async function openPicker(page: Page) {
 }
 
 const pilot: Pilot = {
-  async seed({ home }) { await seedDemoPreset(home, true) },
+  locales: ['zh', 'en'],
+  async seed({ home }, { locale }) { await seedDemoPreset(home, true, locale) },
   scenes: [
     {
       id: 'entry',
-      async capture(page) {
-        await openPicker(page)
+      async capture(page, context) {
+        const demoPreset = demoPresetFor(context.locale)
+        const option = optionFor(demoPreset.name)
+        await openPicker(page, context)
         const witness = await page.waitFor(`(() => {
           const popup = ${menu}
           const trigger = ${trigger}
@@ -49,22 +54,30 @@ const pilot: Pilot = {
     },
     {
       id: 'main',
-      async capture(page) {
-        if (!(await page.eval(`Boolean(${option})`))) await openPicker(page)
+      async capture(page, context) {
+        const { pick } = context
+        const demoPreset = demoPresetFor(context.locale)
+        const option = optionFor(demoPreset.name)
+        const [title, removed, added, confirm, cancel, note] = [
+          pick(`切换到「${demoPreset.name}」？`, `Switch to ${demoPreset.name}?`),
+          pick('移除', 'Removed'), pick('新增', 'Added'), pick('切换', 'Switch'), pick('取消', 'Cancel'),
+          pick('已有回合保留它们运行时的工具', 'Earlier turns keep the tools they ran with'),
+        ]
+        if (!(await page.eval(`Boolean(${option})`))) await openPicker(page, context)
         assert.equal(typeof await page.click(option), 'object', 'Could not choose the demo preset')
         const witness = await page.waitFor(`(() => {
           const dialog = ${modal}
-          if (!dialog?.innerText.includes(${JSON.stringify(`切换到「${demoPreset.name}」？`)})) return false
+          if (!dialog?.innerText.includes(${JSON.stringify(title)})) return false
           const groups = [...dialog.querySelectorAll('.dshps-section')].map(section => ({
             label: section.querySelector('.dshps-section-title')?.innerText,
             rows: [...section.querySelectorAll('.dshps-tag')].map(el => el.innerText),
           }))
           const controls = [...dialog.querySelectorAll('button')].map(button => button.innerText.trim()).filter(Boolean)
-          if (!groups.some(group => group.label === '移除' && group.rows.includes('tool-bash'))
-            || !groups.some(group => group.label === '新增' && group.rows.includes('release-persona (persona)'))
-            || !controls.includes('切换') || !controls.includes('取消')) return false
+          if (!groups.some(group => group.label === ${JSON.stringify(removed)} && group.rows.includes('tool-bash'))
+            || !groups.some(group => group.label === ${JSON.stringify(added)} && group.rows.includes('release-persona (persona)'))
+            || !controls.includes(${JSON.stringify(confirm)}) || !controls.includes(${JSON.stringify(cancel)})) return false
           return { groups, controls, title: dialog.querySelector('h2')?.innerText ?? dialog.innerText.split('\\n')[0],
-            preservesEarlierTurns: dialog.innerText.includes('已有回合保留它们运行时的工具') }
+            preservesEarlierTurns: dialog.innerText.includes(${JSON.stringify(note)}) }
         })()`)
         return { finder: modal, padding: 22, isolate: true, witness }
       },
