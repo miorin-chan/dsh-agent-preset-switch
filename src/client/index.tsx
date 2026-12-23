@@ -5,20 +5,20 @@
  * in the session header is static chrome, and the shipped selector lives only
  * on the new-task screen because the Host refuses a swap once a turn has run.
  * This module shadows the shipped `agent-preset` header cell at `priority: -1`
- * (`order: -10`) and renders the preset label together with its slide-out
- * chevron through `@miorin/dsh-header-badge`, sharing the exact geometry,
- * timing, and hover/focus state machine with `dsh-workspace-title-badge`.
+ * (`order: -10`) and renders the preset badge as a direct-click button through
+ * `@miorin/dsh-header-badge` (opening the standard preset picker menu on both
+ * left-click and right-click), sharing the exact geometry and interaction style
+ * with `dsh-workspace-title-badge`.
  * Disabling or unloading the plugin restores the shipped read-only label.
  * The command and header share the owner's host preview and commit checks.
  * A mounted header also owns confirmation for typed preset ids. Losing the
  * session or its header cancels the outstanding question.
  */
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { HEADER_BADGE_CSS, isHoverCapable, renderHeaderBadge, useHeaderBadgeReveal } from '@miorin/dsh-header-badge'
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
+import { HEADER_BADGE_CSS, renderHeaderBadge } from '@miorin/dsh-header-badge'
 import {
   Button,
   IconAgentPresetOutlineRegular,
-  IconChevronDownOutlineRegular,
   Menu,
   MenuItemButton,
   Modal,
@@ -53,18 +53,16 @@ const PRESET_BADGE_STYLE: CSSProperties = {
 }
 
 const STYLES = `${HEADER_BADGE_CSS}
-.dshps-compact-icon { display: none; }
 /* Mirror AgentPresetLabel.module.css: drop the passive preset text first when
    the title row narrows past 540px, keeping a 24px preset-icon switcher. */
 @container (max-width: 540px) {
-  .dshps-badge > [data-header-badge-icon],
-  .dshps-badge > [data-header-badge-text],
-  .dshps-chevron { display: none !important; }
-  .dshps-compact-icon { display: block; }
-  .dshps-badge > [data-header-badge-action-slot] { width: 24px !important; margin-inline-start: 0 !important; }
-  .dshps-badge [data-header-badge-action] { opacity: 1 !important; transform: none !important; pointer-events: auto !important; }
+  .dshps-badge {
+    --dsh-header-badge-pad-x: 0;
+    width: 24px;
+    justify-content: center;
+  }
+  .dshps-badge > [data-header-badge-text] { display: none; }
 }
-.dshps-trigger:focus-visible:not([data-dsh-automatic-focus]) { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: -2px; }
 .dshps-menu[role='menu'] {
   width: min(${MENU_WIDTH}px, calc(100vw - 24px));
   padding: 6px;
@@ -108,9 +106,14 @@ type RosterState =
   | { status: 'ready'; from: string; presets: Preset[] }
   | { status: 'error'; error: string }
 
-function createModeButton(ctx: ClientContext, alwaysVisible: boolean, commands: ReturnType<typeof registerCommands>) {
+function createModeButton(ctx: ClientContext, commands: ReturnType<typeof registerCommands>) {
   const { nameOf, descriptionOf } = commands
   let cachedPresets: readonly AgentPresetRow[] = []
+
+  const dismissContextMenu = (): void => {
+    const menus = (ctx as { get?: (name: string) => unknown }).get?.('contextMenus') as { close?: () => void } | undefined
+    menus?.close?.()
+  }
 
   return function ModeButton(props: ModeButtonProps): ReactNode {
     const t: TranslateNS<typeof NS> = props.t ?? ctx.locale.bind(NS)
@@ -139,13 +142,6 @@ function createModeButton(ctx: ClientContext, alwaysVisible: boolean, commands: 
     const activeChoice = useRef<symbol | null>(null)
 
     const menuOpen = open && confirm === null
-    const reveal = useHeaderBadgeReveal({
-      enabled: hasPreset,
-      alwaysVisible,
-      expanded: menuOpen,
-      keepRevealed: confirm !== null,
-      disabled: busy,
-    })
 
     useEffect(() => {
       // Load the roster once a session reports a preset so custom presets show
@@ -203,6 +199,17 @@ function createModeButton(ctx: ClientContext, alwaysVisible: boolean, commands: 
       setOpen(true)
     }
 
+    const openFromContextMenu = (event: MouseEvent<HTMLButtonElement>): void => {
+      event.preventDefault()
+      event.stopPropagation()
+      if (busy || triggerRef.current === null) return
+      event.currentTarget?.focus?.({ preventScroll: true })
+      // Context menus ignore right-button outside pointerdowns and prevented
+      // contextmenu events; dismiss any open context menu before toggling ours.
+      dismissContextMenu()
+      toggle()
+    }
+
     const choose = async (preset: Preset): Promise<void> => {
       if (activeChoice.current || roster.status !== 'ready' || roster.from !== currentPresetId) return
       const choice = Symbol()
@@ -231,32 +238,26 @@ function createModeButton(ctx: ClientContext, alwaysVisible: boolean, commands: 
 
     const impactGroups = confirm ? commands.groups(confirm.preset.impact) : []
 
-    const badge = renderHeaderBadge(reveal, {
+    const badge = renderHeaderBadge({
       className: 'dshps-badge',
       style: PRESET_BADGE_STYLE,
       icon: <IconAgentPresetOutlineRegular size={14} />,
       label: currentName,
-      labelTitle: currentDescription,
       rootProps: {
         'data-session-preset-label': '',
         'data-open': open || confirm !== null,
       },
-      action: {
-        icon: (
-          <>
-            <IconChevronDownOutlineRegular size={14} className="dshps-chevron" />
-            <IconAgentPresetOutlineRegular size={14} className="dshps-compact-icon" />
-          </>
-        ),
+      trigger: {
         label: t('triggerTitle'),
+        title: currentDescription,
         expanded: menuOpen,
-        keepRevealed: confirm !== null,
-        alwaysVisible,
+        active: confirm !== null,
         disabled: busy,
         buttonRef: triggerRef,
         buttonClassName: 'dshps-trigger',
         onClick: toggle,
-        wrapButton: trigger => (
+        onContextMenu: openFromContextMenu,
+        wrapTrigger: trigger => (
           <Menu
             open={menuOpen}
             onClose={close}
@@ -346,14 +347,13 @@ export const inject = ['locale', 'slots', 'sessions', 'commandUi', 'conversation
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, LABELS), `${NS}: locale`)
   const commands = registerCommands(ctx)
-  const hoverCapable = isHoverCapable()
   ctx.effect(() => ctx.slots.inject('conversation.session.header.actions', () => ctx.slots.register({
     name: 'conversation.session.header.actions',
     id: 'agent-preset',
     // Shadow the shipped read-only AgentPresetLabel (priority 0, order -10) so
-    // the label and its slide-out chevron live inside one HeaderBadge.
+    // the preset badge renders as a single direct-click menu trigger.
     order: -10,
     priority: -1,
     locale: NS,
-  }, createModeButton(ctx, !hoverCapable, commands))), `${NS}: header action`)
+  }, createModeButton(ctx, commands))), `${NS}: header action`)
 }

@@ -89,7 +89,7 @@
     "@deepseek-ai/dsh-client-ui-slots": "0.3.0-rc.4",
     "@deepseek-ai/dsh-compaction": "0.3.0-rc.4",
     "@deepseek-ai/dsh-session": "0.3.0-rc.4",
-    "@miorin/dsh-header-badge": "0.1.1",
+    "@miorin/dsh-header-badge": "link:../../packages/dsh-header-badge",
     "@types/node": "^22.20.5",
     "@types/react": "19.3.3",
     "esbuild": "0.28.2",

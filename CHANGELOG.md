@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Switch to `@miorin/dsh-header-badge`'s default direct-click mode: left-clicking
+  or right-clicking the preset badge opens and toggles the standard preset switcher menu directly
+  without sliding out a trailing chevron button (and right-clicking dismisses any open context menu cleanly).
+- Simplify the `<= 540px` narrow header state so the badge itself collapses into a 24×24 preset-icon button.
+
 ## 0.1.7 — 2026-12-22
 
 - Adopt shared `HEADER_BADGE_CSS` and the tighter `12em` default badge cap from `@miorin/dsh-header-badge`

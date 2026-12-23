@@ -8,7 +8,7 @@
 
 ## 切换预设
 
-- 在会话标题栏悬停或聚焦预设名，点击旁边的箭头选择目标预设。
+- 在会话标题栏左键或右键点击预设名，从菜单中选择目标预设。
 - 运行 `/agent-preset-switch` 打开预设列表。
   中文界面输入 `/预设` 也能搜到同一条「切换智能体预设」命令。
 - 已知预设 ID 时，单独输入 `/agent-preset-switch <preset-id>`，例如 `/agent-preset-switch standard`。

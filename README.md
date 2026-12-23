@@ -8,7 +8,7 @@ Wait for the current turn and any compaction to finish.
 
 ## Switch presets
 
-- Hover over or focus the preset name in the session header, then use the arrow to choose a preset.
+- Click or right-click the preset name in the session header to choose a preset from the menu.
 - Run `/agent-preset-switch` to search the preset list.
   The slash menu shows one entry in your interface language.
 - If you know the ID, enter `/agent-preset-switch <preset-id>` on its own, for example `/agent-preset-switch standard`.

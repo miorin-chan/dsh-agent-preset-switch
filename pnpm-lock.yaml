@@ -60,8 +60,8 @@ importers:
         specifier: 0.3.0-rc.4
         version: 0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-llm@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)))
       '@miorin/dsh-header-badge':
-        specifier: 0.1.1
-        version: 0.1.1(react@19.3.1)
+        specifier: link:../../packages/dsh-header-badge
+        version: link:../../packages/dsh-header-badge
       '@types/node':
         specifier: ^22.20.5
         version: 22.20.5
@@ -818,12 +818,6 @@ packages:
   '@js-temporal/polyfill@0.5.1':
     resolution: {integrity: sha512-hloP58zRVCRSpgDxmqCWJNlizAlUgJFqG2ypq79DCvyv9tHjRYMDOcPFjzfl/A1/YxDvRCZz8wvZvmapQnKwFQ==}
     engines: {node: '>=12'}
-
-  '@miorin/dsh-header-badge@0.1.1':
-    resolution: {integrity: sha512-7KAOUOEdAQECtmv8YuTbvTuMm14kkYiic3cSRrbrcoRZ5Hn3pVKodrBNIon59twxOAN4LIaFsVa8XbIwCBabEg==}
-    engines: {node: ^22.18.0 || >=24.11.0}
-    peerDependencies:
-      react: ^18.3.0 || ^19.0.0
 
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
@@ -1717,10 +1711,6 @@ snapshots:
   '@js-temporal/polyfill@0.5.1':
     dependencies:
       jsbi: 4.3.2
-
-  '@miorin/dsh-header-badge@0.1.1(react@19.3.1)':
-    dependencies:
-      react: 19.3.1
 
   '@standard-schema/spec@1.1.0': {}
 

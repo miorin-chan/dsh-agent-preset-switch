@@ -18,11 +18,6 @@ async function openPicker(page: Page, { locale, pick }: SceneContext) {
   await page.waitFor(`(${heroPreset})?.innerText.trim() === ${JSON.stringify(baselinePreset.name)}`)
   await startDemoConversation(page, locale)
   await page.waitFor(`Boolean(${trigger})`)
-  const badge = bySel('[data-session-preset-label]')
-  const slot = `(${trigger})?.closest('[data-header-badge-action-slot]')`
-  await page.waitFor(`Boolean(${badge}) && (${slot})?.getBoundingClientRect().width === 0`)
-  await page.hover(badge)
-  await page.waitFor(`(${slot})?.getBoundingClientRect().width === 24 && getComputedStyle(${trigger}).opacity === '1'`)
   assert.equal(typeof await page.click(trigger), 'object', 'Could not open the preset switcher')
   await page.waitFor(`Boolean(${option})`)
 }

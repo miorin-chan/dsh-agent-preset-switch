@@ -60,7 +60,11 @@ function headerHooks() {
   }
 }
 
-export function createClient(t: TestContext, { locale = 'en', hover = true } = {}) {
+export function createClient(t: TestContext, { locale = 'en', hover = true, contextMenus }: {
+  locale?: string
+  hover?: boolean
+  contextMenus?: { close: () => void }
+} = {}) {
   const app = createCommandTest({ locale, sessionId: preview.sessionId, catalog: [{ name: 'file', description: 'File' }] })
   const header = headerHooks()
   const posts: SwitchRequest[] = []
@@ -102,6 +106,7 @@ export function createClient(t: TestContext, { locale = 'en', hover = true } = {
     presetChatName: 'Chat mode', presetChatDescription: 'Lightweight conversation without tools.',
   } })
   const ctx = {
+    get: (name: string) => (name === 'contextMenus' ? contextMenus : undefined),
     commandUi: app.commandUi, inputTriggers: app.inputTriggers, locale: app.locale,
     conversation: { input: { for(actx) { assert.equal(actx, app.actx); return app.input } } },
     remote: { agentPresets: { list: async () => ({ ok: true, value: { presets: host.presets } }) } },

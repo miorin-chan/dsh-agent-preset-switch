@@ -5,7 +5,9 @@
 ## 客户端入口
 
 - `src/client/index.tsx` 在 `conversation.session.header.actions` 中以同名 `agent-preset` 项接替只读标签，
-  复用 `@miorin/dsh-header-badge` 和原生 `Menu`。
+  采用 `@miorin/dsh-header-badge` 默认直接点击模式并包裹原生 `Menu`，
+  左键与右键点击徽章均打开标准预设切换菜单（右键拦截浏览器原生菜单并关闭可能已打开的上下文菜单）；
+  窄于 `540px` 时收起文字为 24×24 预设图标按钮。
   停用时恢复原标签。
 - `src/client/commands.ts` 用 `commandUi.register` 注册唯一的 `/agent-preset-switch`。
   `popupSelect` 按需加载选项，有损选项通过原生 `confirmation` 要求勾选。
@@ -47,3 +49,7 @@
 浅色下直接输入并点取消，深色下用空格进入参数模式并按 Esc，两者都保留草稿和焦点，
 立即重试均只提交一次，成功后没有残留取消提示。
 另在 430 像素宽的视口核对影响分组，在 1440 像素宽的视口核对西语说明。
+
+2026-12-23 在一次性 Web 配置中与 `dsh-workspace-title-badge` 同屏联调复验（浅色与深色模式、1280px 与 520px 视口）：
+验证无右侧滑出按钮、悬停零位移、左右键均打开并切换标准预设切换菜单、两枚徽章之间四向跨菜单切换互斥，
+以及 `520px` 窄行收拢为 24×24 预设图标按钮后左右键仍可打开菜单，控制台零报错。

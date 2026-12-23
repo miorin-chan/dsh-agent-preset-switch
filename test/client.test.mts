@@ -3,12 +3,11 @@ import { test } from 'node:test'
 import { LABELS } from '../src/client/labels.ts'
 import { confirmed, createClient, element, elements, preview } from './client-fixture.mts'
 
-const badge = tree => element(tree, node => 'data-session-preset-label' in node.props)
-const icon = tree => element(tree, node => 'data-header-badge-icon' in node.props)
-const slot = tree => element(tree, node => 'data-header-badge-action-slot' in node.props)
-const text = tree => element(tree, node => 'data-header-badge-text' in node.props)
 const menu = tree => element(tree, 'Menu')
 const trigger = tree => menu(tree).props.anchor
+const badge = tree => element(trigger(tree), node => 'data-session-preset-label' in node.props)
+const icon = tree => element(trigger(tree), node => 'data-header-badge-icon' in node.props)
+const text = tree => element(trigger(tree), node => 'data-header-badge-text' in node.props)
 const items = tree => elements(menu(tree), 'MenuItemButton')
 
 function open(render) {
@@ -50,70 +49,77 @@ test('renders no header until the preset is recorded and no longer selectable in
   assert.deepEqual(posts, [])
 })
 
-test('renders a single badge with the built-in preset name, glyph and collapsed chevron', t => {
+test('renders a direct-click preset badge without a trailing slide-out button', t => {
   const { render } = createClient(t)
   const tree = render()
-  const label = badge(tree)
-  assert.equal(label.type, 'span')
-  assert.equal(label.props['data-header-badge'], '')
-  assert.equal(label.props['data-open'], false)
-  assert.equal(label.props.style.gap, '4px')
-  assert.equal(element(icon(label), 'IconAgentPresetOutlineRegular').props.size, 14)
-  assert.equal(text(label).props.children, 'Standard')
-  assert.equal(text(label).props.title, 'Default tools.')
-  assert.equal(text(label).props.style.maxWidth, 'var(--dsh-header-badge-max-width, 12em)')
-  const action = slot(label)
-  assert.equal(action.props.style.width, 0)
-  assert.equal(action.props.style.marginInlineStart, '-4px')
-  assert.equal(action.props.style.overflow, 'clip')
-  assert.match(action.props.style.transition, /width 160ms/)
-  const button = trigger(action)
-  assert.equal(button.props.className, 'dshps-trigger')
+  const button = trigger(tree)
+  assert.equal(badge(tree), button)
+  assert.equal(button.type, 'button')
+  assert.equal(button.props['data-header-badge'], '')
+  assert.equal(button.props['data-header-badge-trigger'], '')
+  assert.equal(button.props['data-open'], false)
+  assert.equal(button.props.className, 'dshps-badge dshps-trigger')
+  assert.equal(button.props['aria-label'], 'Switch agent preset')
   assert.equal(button.props['aria-haspopup'], 'menu')
   assert.equal(button.props['aria-expanded'], false)
-  assert.equal(button.props.style.width, '24px')
+  assert.equal(button.props.title, 'Default tools.')
+  assert.equal(button.props.style.gap, '4px')
   assert.equal(button.props.style.height, '24px')
-  assert.equal(button.props.style.opacity, 0)
-  assert.equal(button.props.style.transform, 'translateX(-10px)')
-  assert.equal(button.props.style.pointerEvents, 'none')
-  const chevron = element(button, 'IconChevronDownOutlineRegular')
-  assert.equal(chevron.props.size, 14)
-  assert.equal(chevron.props.className, 'dshps-chevron')
-  const compact = element(button, 'IconAgentPresetOutlineRegular')
-  assert.equal(compact.props.size, 14)
-  assert.equal(compact.props.className, 'dshps-compact-icon')
+  assert.equal(button.props.style['--dsh-header-badge-color'], 'var(--dsw-alias-label-tertiary)')
+  assert.equal(element(icon(tree), 'IconAgentPresetOutlineRegular').props.size, 14)
+  assert.equal(text(tree).props.children, 'Standard')
+  assert.equal(text(tree).props.style.maxWidth, 'var(--dsh-header-badge-max-width, 12em)')
+  assert.deepEqual(elements(button, node => 'data-header-badge-action-slot' in node.props), [])
+  assert.deepEqual(elements(button, 'IconChevronDownOutlineRegular'), [])
+  assert.equal(typeof button.props.onClick, 'function')
+  assert.equal(typeof button.props.onContextMenu, 'function')
 })
 
-test('hover and keyboard focus reveal the action, automatic focus does not', t => {
+test('right-clicking the badge opens and toggles the standard preset menu and dismisses open context menus', async t => {
+  let closedContextMenus = 0
+  const { app, render, posts } = createClient(t, {
+    contextMenus: { close() { closedContextMenus += 1 } },
+  })
+  const button = trigger(render())
+  button.props.ref.current = {}
+  let prevented = 0
+  let stopped = 0
+  let focused = 0
+  const event = {
+    preventDefault() { prevented += 1 },
+    stopPropagation() { stopped += 1 },
+    currentTarget: { focus() { focused += 1 } },
+  }
+  button.props.onContextMenu(event)
+  assert.equal(prevented, 1)
+  assert.equal(stopped, 1)
+  assert.equal(focused, 1)
+  assert.equal(closedContextMenus, 1)
+  const opened = render()
+  assert.equal(menu(opened).props.open, true)
+  assert.equal(trigger(opened).props['aria-expanded'], true)
+  await app.flush()
+  assert.deepEqual(items(render()).map(item => item.key), ['more', 'minimal'])
+  assert.deepEqual(posts, [preview])
+
+  // Right-clicking again toggles the menu closed cleanly.
+  trigger(render()).props.onContextMenu(event)
+  assert.equal(menu(render()).props.open, false)
+  assert.equal(prevented, 2)
+  assert.equal(stopped, 2)
+})
+
+test('ships shared direct-trigger, narrow compact-icon, and reduced-motion styles', t => {
   const { render } = createClient(t)
-  badge(render()).props.onPointerEnter()
-  assert.equal(slot(render()).props.style.width, '24px')
-  assert.equal(trigger(render()).props.style.opacity, 1)
-  badge(render()).props.onPointerLeave()
-  assert.equal(slot(render()).props.style.width, 0)
-  const focus = automatic => trigger(render()).props.onFocus({ currentTarget: {
-    matches: selector => selector === ':focus-visible',
-    hasAttribute: name => automatic && name === 'data-dsh-automatic-focus',
-  } })
-  focus(false)
-  assert.equal(slot(render()).props.style.width, '24px')
-  focus(true)
-  assert.equal(slot(render()).props.style.width, 0)
   const styles = element(render(), 'style').props.children
   assert.match(styles, /nav:has\(\+ div > \[data-slot="conversation\.session\.header\.actions"\] \[data-header-badge\]\)/)
+  assert.match(styles, /\[data-header-badge-trigger\]:hover:not\(:disabled\)/)
+  assert.match(styles, /\[data-header-badge-trigger\]:focus-visible:not\(\[data-dsh-automatic-focus\]\)/)
   assert.match(styles, /@container \(max-width: 540px\)/)
-  assert.match(styles, /\.dshps-chevron \{ display: none !important; \}/)
-  assert.match(styles, /\.dshps-compact-icon \{ display: block; \}/)
+  assert.match(styles, /--dsh-header-badge-pad-x:\s*0/)
+  assert.match(styles, /\.dshps-badge > \[data-header-badge-text\] \{ display: none; \}/)
   assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/)
-  assert.doesNotMatch(styles, /nIjNjW_label|data-slot-item|\.dshps-(?:backdrop|dialog|button|chip)\b/)
-})
-
-test('the action stays visible on devices without hover', t => {
-  const { render } = createClient(t, { hover: false })
-  const tree = render()
-  assert.equal(slot(tree).props.style.width, '24px')
-  assert.equal(trigger(tree).props.style.opacity, 1)
-  assert.equal(trigger(tree).props.style.pointerEvents, 'auto')
+  assert.doesNotMatch(styles, /nIjNjW_label|data-slot-item|\.dshps-(?:backdrop|dialog|button|chip|chevron|compact-icon)\b/)
 })
 
 test('the badge resolves a custom name without opening and each open refreshes the roster from the live projection', async t => {
@@ -122,16 +128,11 @@ test('the badge resolves a custom name without opening and each open refreshes t
   render()
   await app.flush()
   assert.equal(text(render()).props.children, 'Workshop')
-  assert.equal(text(render()).props.title, 'More tools')
+  assert.equal(trigger(render()).props.title, 'More tools')
   assert.deepEqual(posts, [])
   const opened = open(render)
   assert.equal(badge(opened).props['data-open'], true)
-  assert.equal(slot(opened).props.style.width, '24px')
-  assert.equal(slot(opened).props.style.marginInlineStart, 0)
   assert.equal(trigger(opened).props['aria-expanded'], true)
-  assert.equal(trigger(opened).props.style.opacity, 1)
-  assert.equal(trigger(opened).props.style.transform, 'none')
-  assert.equal(trigger(opened).props.style.pointerEvents, 'auto')
   const picker = menu(opened)
   assert.equal(picker.props.open, true)
   assert.equal(picker.props.portal, true)
@@ -182,7 +183,7 @@ test('the header closes its menu for a warning, restores it on cancellation and 
   choose()
   const tree = render()
   assert.equal(badge(tree).props['data-open'], true)
-  assert.equal(slot(tree).props.style.width, '24px')
+  assert.equal(trigger(tree).props['data-header-badge-active'], 'true')
   assert.equal(menu(tree).props.open, false)
   assert.equal(trigger(tree).props['aria-expanded'], false)
   const modal = element(tree, 'Modal')
