@@ -110,11 +110,6 @@ function createModeButton(ctx: ClientContext, commands: ReturnType<typeof regist
   const { nameOf, descriptionOf } = commands
   let cachedPresets: readonly AgentPresetRow[] = []
 
-  const dismissContextMenu = (): void => {
-    const menus = (ctx as { get?: (name: string) => unknown }).get?.('contextMenus') as { close?: () => void } | undefined
-    menus?.close?.()
-  }
-
   return function ModeButton(props: ModeButtonProps): ReactNode {
     const t: TranslateNS<typeof NS> = props.t ?? ctx.locale.bind(NS)
     const sessionId = props.sessionId
@@ -206,7 +201,7 @@ function createModeButton(ctx: ClientContext, commands: ReturnType<typeof regist
       event.currentTarget?.focus?.({ preventScroll: true })
       // Context menus ignore right-button outside pointerdowns and prevented
       // contextmenu events; dismiss any open context menu before toggling ours.
-      dismissContextMenu()
+      ;(ctx as { get?: (name: string) => { close?: () => void } | undefined }).get?.('contextMenus')?.close?.()
       toggle()
     }
 
@@ -239,7 +234,7 @@ function createModeButton(ctx: ClientContext, commands: ReturnType<typeof regist
     const impactGroups = confirm ? commands.groups(confirm.preset.impact) : []
 
     const badge = renderHeaderBadge({
-      className: 'dshps-badge',
+      className: 'dshps-badge dshps-trigger',
       style: PRESET_BADGE_STYLE,
       icon: <IconAgentPresetOutlineRegular size={14} />,
       label: currentName,
@@ -254,7 +249,6 @@ function createModeButton(ctx: ClientContext, commands: ReturnType<typeof regist
         active: confirm !== null,
         disabled: busy,
         buttonRef: triggerRef,
-        buttonClassName: 'dshps-trigger',
         onClick: toggle,
         onContextMenu: openFromContextMenu,
         wrapTrigger: trigger => (

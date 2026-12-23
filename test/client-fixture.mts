@@ -20,7 +20,7 @@ const presets: Preset[] = [
 const load = new Function('window', 'fetch', readFileSync(new URL('../client.js', import.meta.url), 'utf8'))
 const primitives = {
   Button() {}, Menu() {}, MenuItemButton() {}, Modal() {}, Tag() {},
-  IconAgentPresetOutlineRegular() {}, IconChevronDownOutlineRegular() {},
+  IconAgentPresetOutlineRegular() {},
 }
 
 /** One header instance. Preserve hook values across explicit renders and run effects after rendering. */
@@ -60,9 +60,8 @@ function headerHooks() {
   }
 }
 
-export function createClient(t: TestContext, { locale = 'en', hover = true, contextMenus }: {
+export function createClient(t: TestContext, { locale = 'en', contextMenus }: {
   locale?: string
-  hover?: boolean
   contextMenus?: { close: () => void }
 } = {}) {
   const app = createCommandTest({ locale, sessionId: preview.sessionId, catalog: [{ name: 'file', description: 'File' }] })
@@ -80,7 +79,7 @@ export function createClient(t: TestContext, { locale = 'en', hover = true, cont
     return Response.json(await host.respond(body))
   })
   let plugin
-  load({ matchMedia: () => ({ matches: hover }), __ModuleLoader__: { load(entry) {
+  load({ __ModuleLoader__: { load(entry) {
     assert.equal(entry.id, '@miorin/dsh-agent-preset-switch')
     plugin = entry.factory(name => {
       if (name === 'react') return header.react
