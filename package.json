@@ -42,7 +42,7 @@
     "docs/assets/screenshots/main-en-light.png"
   ],
   "engines": {
-    "dsh": ">=0.3.0-rc.4 <0.3.1-0"
+    "dsh": ">=0.4.0-alpha.1 <0.4.1-0"
   },
   "dsh": {
     "bundle": {
@@ -72,23 +72,23 @@
     "build:tools": "tsc -p tsconfig.tools.json"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "4.2.1",
-    "@deepseek-ai/dsh-agent": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-agent-preset-registry": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-api-remotes": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-api-session-controller": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-client-connection": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-client-locale": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-client-store": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-client-ui-commands": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-client-ui-conversation": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-client-ui-input-trigger": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-client-ui-primitives": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-client-ui-renderer": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-client-ui-session": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-client-ui-slots": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-compaction": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-session": "0.3.0-rc.4",
+    "@deepseek-ai/cordis": "4.2.2-alpha.3",
+    "@deepseek-ai/dsh-agent": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-agent-preset-registry": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-api-remotes": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-api-session-controller": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-client-connection": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-client-locale": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-client-store": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-client-ui-commands": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-client-ui-conversation": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-client-ui-input-trigger": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-client-ui-primitives": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-client-ui-renderer": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-client-ui-session": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-client-ui-slots": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-compaction": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-session": "0.4.0-alpha.1",
     "@miorin/dsh-header-badge": "link:../../packages/dsh-header-badge",
     "@types/node": "^22.20.5",
     "@types/react": "19.3.3",
