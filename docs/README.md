@@ -5,4 +5,4 @@
 - [实现说明](IMPLEMENTATION.md) 说明标题栏和命令如何共用宿主预览与提交接口。
 - [变更记录](../CHANGELOG.md) 按版本列出变化。
 
-开发约定见 [AGENTS.md](../AGENTS.md) 与 [AGENTS.local.md](../AGENTS.local.md)。
+开发约定见 [AGENTS.md](../AGENTS.md)。
