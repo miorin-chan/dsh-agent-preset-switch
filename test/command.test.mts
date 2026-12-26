@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
 import * as connection from '@deepseek-ai/dsh-client-connection'
 import * as plugin from '../index.js'
-import { command, createClient, element, elements } from './client-fixture.mts'
+import { command, createClient, modal, modalButtons, tags } from './client-fixture.mts'
 
 const preview = { sessionId: 'session-1', from: 'standard' }
 const change = { ...preview, target: 'more' }
@@ -93,9 +93,10 @@ test('native Connection admits only the owner POST and unregisters the route on 
 
 test('the menu and direct input both send the reviewed impact to the built host route', async t => {
   const server = fakeHost()
-  const { app, host, render } = createClient(t)
+  const { app, host, render, act } = createClient(t)
   host.respond = server.post
   render()
+  await app.flush()
   await app.edit(`/${command}`)
   app.pick(command)
   await app.flush()
@@ -111,12 +112,16 @@ test('the menu and direct input both send the reviewed impact to the built host 
 
   await app.edit(`/${command} less`)
   const { claim } = await app.adjudicate()
-  const submission = claim.submit('less', app.actx, [])
-  await app.flush()
-  const dialog = element(render(), 'Modal')
-  assert.deepEqual(elements(dialog, 'Tag').map(tag => tag.props.children), ['shell', 'filesystem'])
+  let submission!: ReturnType<typeof claim.submit>
+  await act(async () => {
+    submission = claim.submit('less', app.actx, [])
+    await app.flush()
+  })
+  const dialog = modal(render())
+  assert.ok(dialog)
+  assert.deepEqual(tags(dialog).map(tag => tag.textContent), ['shell', 'filesystem'])
   assert.deepEqual(server.commits, [])
-  elements(dialog.props.footer, 'Button')[1].props.onClick()
+  act(() => { modalButtons(dialog)[1].click() })
   assert.equal((await submission).kind, 'success')
   assert.deepEqual(server.commits, ['maintenance', ['recompose', 'less'], ['agent-preset/selected', { agentPreset: 'less' }]])
 })

@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import type { TestContext } from 'node:test'
-import { createElement } from 'react'
-import * as jsx from 'react/jsx-runtime'
+import { Children, createElement, forwardRef, useSyncExternalStore, type ReactNode } from 'react'
+import {
+  createObservableSource,
+  createTestContext,
+  installDomEnvironment,
+  loadClientBundle,
+  type MountedRoot,
+} from '@miorin/dsh-plugin-test-kit'
 import { PATH, type Preset, type SwitchRequest, type SwitchResult } from '../src/protocol.ts'
 import { createCommandTest } from './command-test.mts'
 
@@ -16,56 +21,99 @@ const presets: Preset[] = [
   { id: 'minimal', name: 'Minimal', impact },
 ]
 
-// Isolate the browser globals and module factory for each plugin instance.
-const load = new Function('window', 'fetch', readFileSync(new URL('../client.js', import.meta.url), 'utf8'))
-const primitives = {
-  Button() {}, Menu() {}, MenuItemButton() {}, Modal() {}, Tag() {},
-  IconAgentPresetOutlineRegular() {},
+interface MenuProps {
+  open?: boolean
+  onClose?: () => void
+  portal?: boolean
+  align?: string
+  side?: string
+  listClassName?: string
+  anchor?: ReactNode
+  children?: ReactNode
 }
 
-/** One header instance. Preserve hook values across explicit renders and run effects after rendering. */
-function headerHooks() {
-  const hooks = []
-  let index = 0
-  const pending = []
-  const react = {
-    createElement,
-    useState(initial) {
-      const i = index++
-      if (!(i in hooks)) hooks[i] = typeof initial === 'function' ? initial() : initial
-      return [hooks[i], value => { hooks[i] = typeof value === 'function' ? value(hooks[i]) : value }]
-    },
-    useRef(current) { return hooks[index++] ??= { current } },
-    useEffect(install, deps) {
-      const i = index++
-      if (sameDeps(hooks[i]?.deps, deps)) return
-      pending.push(() => {
-        hooks[i]?.cleanup?.()
-        hooks[i] = { deps, cleanup: install() }
-      })
-    },
-  }
-  function sameDeps(before, after) {
-    return before && after && before.length === after.length && after.every((v, i) => Object.is(v, before[i]))
-  }
-  return {
-    react,
-    render(component, props) {
-      index = 0
-      const tree = component(props)
-      for (const effect of pending.splice(0)) effect()
-      return tree
-    },
-    unmount() { for (const hook of hooks.splice(0)) hook?.cleanup?.() },
-  }
+interface MenuItemButtonProps {
+  icon?: ReactNode
+  danger?: boolean
+  disabled?: boolean
+  className?: string
+  onSelect?: () => void
+  children?: ReactNode
+}
+
+interface ModalProps {
+  open?: boolean
+  onClose?: () => void
+  title?: string
+  closeLabel?: string
+  tone?: string
+  description?: string
+  footer?: ReactNode
+  className?: string
+  contentClassName?: string
+  children?: ReactNode
 }
 
 export function createClient(t: TestContext, { locale = 'en', contextMenus }: {
   locale?: string
   contextMenus?: { close: () => void }
 } = {}) {
-  const app = createCommandTest({ locale, sessionId: preview.sessionId, catalog: [{ name: 'file', description: 'File' }] })
-  const header = headerHooks()
+  const dom = installDomEnvironment({ fromUrl: import.meta.url })
+  let menuState: MenuProps | undefined
+  let modalState: ModalProps | undefined
+  const bundle = loadClientBundle(new URL('../client.js', import.meta.url), {
+    expectedId: '@miorin/dsh-agent-preset-switch',
+    primitiveOverrides: {
+      Menu: (props: MenuProps) => {
+        menuState = props
+        return createElement('span', null,
+          props.anchor,
+          props.open
+            ? createElement('div', {
+                role: 'menu',
+                className: props.listClassName,
+                'data-portal': props.portal ? 'true' : undefined,
+                'data-align': props.align,
+                'data-side': props.side,
+              }, props.children)
+            : null,
+        )
+      },
+      MenuItemButton: forwardRef<HTMLButtonElement, MenuItemButtonProps>(
+        ({ icon, danger, disabled, className, onSelect, children }, ref) => (
+          createElement('button', {
+            ref,
+            type: 'button',
+            role: 'menuitem',
+            disabled,
+            'data-danger': danger ? '' : undefined,
+            className,
+            onClick: () => { if (!disabled) onSelect?.() },
+          }, icon, children)
+        ),
+      ),
+      Modal: (props: ModalProps) => {
+        modalState = props
+        if (!props.open) return null
+        return createElement('div', {
+          role: 'dialog',
+          'aria-label': props.title,
+          'data-tone': props.tone,
+          className: props.className,
+        },
+          createElement('h2', null, props.title),
+          props.description ? createElement('p', null, props.description) : null,
+          props.closeLabel
+            ? createElement('button', { type: 'button', 'aria-label': props.closeLabel, onClick: props.onClose })
+            : null,
+          createElement('div', { className: props.contentClassName }, props.children),
+          props.footer,
+        )
+      },
+    },
+  })
+  const roots = bundle.createRootManager()
+  const baseApp = createCommandTest({ locale, sessionId: preview.sessionId, catalog: [{ name: 'file', description: 'File' }] })
   const posts: SwitchRequest[] = []
   const host = {
     presets,
@@ -73,100 +121,149 @@ export function createClient(t: TestContext, { locale = 'en', contextMenus }: {
       return request.target ? { kind: 'done' } : { kind: 'ready', presets: host.presets }
     },
   }
-  const fetch = t.mock.fn(async (path, init) => {
-    const body = JSON.parse(init.body)
+  const fetchMock = t.mock.method(globalThis, 'fetch', async (_path: string | URL | Request, init?: RequestInit) => {
+    const body = JSON.parse(String(init?.body)) as SwitchRequest
     posts.push(body)
     return Response.json(await host.respond(body))
   })
-  let plugin
-  load({ __ModuleLoader__: { load(entry) {
-    assert.equal(entry.id, '@miorin/dsh-agent-preset-switch')
-    plugin = entry.factory(name => {
-      if (name === 'react') return header.react
-      if (name === 'react/jsx-runtime') return jsx
-      if (name === '@deepseek-ai/dsh-client-ui-primitives') return primitives
-      assert.fail(`Unexpected dependency ${name}`)
-    })
-  } } }, fetch)
 
-  const effects = []
-  const slots = []
-  const session = {
+  const sessionSource = createObservableSource({
     current: 'standard' as string | null | undefined,
     selectable: false,
-    projections: { faceOf(key) {
-      assert.equal(key, 'agentPreset')
-      return { getSnapshot: () => session.current }
-    } },
+  })
+  let mounted: MountedRoot | undefined
+  function updateSession(patch: Partial<{ current: string | null | undefined; selectable: boolean }>) {
+    const next = { ...sessionSource.getSnapshot(), ...patch }
+    if (mounted !== undefined) roots.act(() => { sessionSource.set(next) })
+    else sessionSource.set(next)
   }
-  const binding = { sessionId: preview.sessionId, ctx: app.actx, session }
-  app.locale.register('settings.agentPreset', { en: {
+  const session = {
+    get current() { return sessionSource.getSnapshot().current },
+    set current(value: string | null | undefined) { updateSession({ current: value }) },
+    get selectable() { return sessionSource.getSnapshot().selectable },
+    set selectable(value: boolean) { updateSession({ selectable: value }) },
+    projections: {
+      faceOf(key: string) {
+        assert.equal(key, 'agentPreset')
+        return { getSnapshot: () => sessionSource.getSnapshot().current }
+      },
+    },
+  }
+  const binding = { sessionId: preview.sessionId, ctx: baseApp.actx, session }
+  baseApp.locale.register('settings.agentPreset', { en: {
     presetStandardName: 'Standard', presetStandardDescription: 'Default tools.',
     presetChatName: 'Chat mode', presetChatDescription: 'Lightweight conversation without tools.',
   } })
-  const ctx = {
-    get: (name: string) => (name === 'contextMenus' ? contextMenus : undefined),
-    commandUi: app.commandUi, inputTriggers: app.inputTriggers, locale: app.locale,
-    conversation: { input: { for(actx) { assert.equal(actx, app.actx); return app.input } } },
-    remote: { agentPresets: { list: async () => ({ ok: true, value: { presets: host.presets } }) } },
-    sessions: {
-      binding: id => id === preview.sessionId ? binding : undefined,
-      sessionOf: actx => actx === app.actx ? binding.session : undefined,
-      subagentAddress: () => undefined,
-    },
-    slots: {
-      inject(owner, install) {
-        assert.equal(owner, 'conversation.session.header.actions')
-        return install()
+
+  const ctx = createTestContext({
+    services: {
+      locale: baseApp.locale,
+      commandUi: baseApp.commandUi,
+      inputTriggers: baseApp.inputTriggers,
+      conversation: { input: { for(actx: unknown) { assert.equal(actx, baseApp.actx); return baseApp.input } } },
+      remote: { agentPresets: { list: async () => ({ ok: true, value: { presets: host.presets } }) } },
+      sessions: {
+        binding: (id: string) => id === preview.sessionId ? binding : undefined,
+        sessionOf: (actx: unknown) => actx === baseApp.actx ? binding.session : undefined,
+        subagentAddress: () => undefined,
       },
-      register(options, component) {
-        const entry = { options, component }
-        slots.push(entry)
-        return () => { slots.splice(slots.indexOf(entry), 1) }
-      },
+      ...(contextMenus !== undefined ? { contextMenus } : {}),
     },
-    effect(install) {
-      const dispose = install()
-      effects.push(dispose)
-      return dispose
-    },
+  })
+
+  const flush = () => (
+    mounted !== undefined
+      ? roots.act(async () => { await baseApp.flush() })
+      : baseApp.flush()
+  )
+  const app = Object.create(baseApp, {
+    flush: { value: flush, enumerable: true },
+  }) as typeof baseApp
+
+  function unmount() {
+    roots.unmountAll()
+    mounted = undefined
   }
   function unload() {
-    header.unmount()
-    for (const dispose of effects.splice(0).reverse()) dispose()
+    unmount()
+    ctx.disposeSync()
   }
   t.after(() => {
     unload()
-    app.dispose()
-    assert.deepEqual(app.requests, [], 'switches never dispatch a Host slash command')
-    for (const { arguments: [path, init] } of fetch.mock.calls) {
+    ctx.assertClean()
+    baseApp.dispose()
+    dom.restore()
+    assert.deepEqual(baseApp.requests, [], 'switches never dispatch a Host slash command')
+    for (const { arguments: [path, init] } of fetchMock.mock.calls) {
       assert.equal(path, PATH)
-      assert.equal(init.method, 'POST')
+      assert.equal(init?.method, 'POST')
     }
   })
-  plugin.apply(ctx)
-  const translate = app.locale.bind(slots[0].options.locale)
-  function render() {
-    return header.render(slots[0].component, {
-      sessionId: preview.sessionId, t: translate,
-      useProjection: key => session.projections.faceOf(key).getSnapshot(),
-      useSessions: select => select({ byId: { [preview.sessionId]: { projectionValues: {
-        sessionListMetadata: { blank: false }, agentPresetSelectable: session.selectable, agentPreset: 'standard',
-      } } } }),
-    })
+
+  bundle.plugin.apply(ctx)
+  const slotEntry = ctx.slots.require('conversation.session.header.actions')
+  const translate = baseApp.locale.bind(String(slotEntry.options.locale))
+  const ownerProps = {
+    sessionId: preview.sessionId,
+    t: translate,
+    useProjection: (key: string) => {
+      assert.equal(key, 'agentPreset')
+      return useSyncExternalStore(sessionSource.subscribe, () => sessionSource.getSnapshot().current)
+    },
+    useSessions: (select: (state: unknown) => unknown) => {
+      const snap = useSyncExternalStore(sessionSource.subscribe, sessionSource.getSnapshot)
+      return select({
+        byId: {
+          [preview.sessionId]: {
+            projectionValues: {
+              sessionListMetadata: { blank: false },
+              agentPresetSelectable: snap.selectable,
+              agentPreset: 'standard',
+            },
+          },
+        },
+      })
+    },
   }
-  return { app, plugin, slots, session, host, posts, render, translate, unload, unmount: header.unmount }
+  function render() {
+    if (mounted === undefined) {
+      mounted = roots.mountSlot(slotEntry, { ownerProps })
+    }
+    return mounted.container
+  }
+  function modalAction(index: 0 | 1): () => void {
+    const footer = modalState?.footer as { props?: { children?: unknown } } | undefined
+    const button = Children.toArray(footer?.props?.children)[index] as { props?: { onClick?: () => void } } | undefined
+    assert.equal(typeof button?.props?.onClick, 'function')
+    return button.props.onClick
+  }
+  return {
+    app,
+    ctx,
+    plugin: bundle.plugin,
+    session,
+    host,
+    posts,
+    render,
+    act: roots.act,
+    window: dom.window,
+    menuProps: () => menuState,
+    modalProps: () => modalState,
+    modalAction,
+    translate,
+    unload,
+    unmount,
+  }
 }
 
-export function elements(tree, type) {
-  if (Array.isArray(tree)) return tree.flatMap(node => elements(node, type))
-  if (!tree?.props) return []
-  const matches = typeof type === 'function' ? type(tree) : tree.type === (primitives[type] ?? type)
-  return [...(matches ? [tree] : []), ...elements(tree.props.children, type)]
+export function modal(root: ParentNode): HTMLElement | null {
+  return root.querySelector<HTMLElement>('[role="dialog"]')
 }
 
-export function element(tree, type) {
-  const matches = elements(tree, type)
-  assert.equal(matches.length, 1, `Expected one ${type}`)
-  return matches[0]
+export function modalButtons(dialog: ParentNode): HTMLButtonElement[] {
+  return [...dialog.querySelectorAll<HTMLButtonElement>('button[data-variant]')]
+}
+
+export function tags(dialog: ParentNode): HTMLElement[] {
+  return [...dialog.querySelectorAll<HTMLElement>('span[data-tone]')]
 }

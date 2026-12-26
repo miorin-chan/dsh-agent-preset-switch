@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { LABELS } from '../src/client/labels.ts'
-import { command, confirmed, createClient, element, elements, preview } from './client-fixture.mts'
+import { command, confirmed, createClient, modal, modalButtons, preview } from './client-fixture.mts'
 
 const token = `/${command}`
 const more = { ...preview, target: 'more' }
@@ -194,40 +194,49 @@ test('Space, restored claims and direct ID entry share one localized claim and r
 })
 
 test('direct ID entry uses the mounted header dialog and keeps the draft on cancellation', async t => {
-  const { app, render, posts } = createClient(t, { locale: 'zh' })
-  render()
+  const { app, render, posts, act } = createClient(t, { locale: 'zh' })
+  const root = render()
+  await app.flush()
   for (const accept of [false, true]) {
     const claim = await claimLine(app, 'minimal')
-    const result = claim.submit('minimal', app.actx, [])
-    await app.flush()
-    const modal = element(render(), 'Modal')
-    assert.equal(modal.props.open, true)
-    assert.equal(modal.props.title, '切换到「Minimal」？')
+    let result!: ReturnType<typeof claim.submit>
+    await act(async () => {
+      result = claim.submit('minimal', app.actx, [])
+      await app.flush()
+    })
+    const dialog = modal(root)
+    assert.ok(dialog)
+    assert.equal(dialog.getAttribute('aria-label'), '切换到「Minimal」？')
     assert.deepEqual(posts, accept ? [preview, preview] : [preview])
-    const buttons = elements(modal.props.footer, 'Button')
-    buttons[accept ? 1 : 0].props.onClick()
+    const buttons = modalButtons(dialog)
+    act(() => { buttons[accept ? 1 : 0].click() })
     assert.deepEqual(await result, accept
       ? { kind: 'success', text: LABELS.zh.success }
       : { kind: 'error', text: LABELS.zh.cancelled })
     if (!accept) assert.equal(app.input.state.getSnapshot().draft, `${token} minimal`)
-    assert.equal(element(render(), 'Modal').props.open, false)
+    assert.ok(!modal(root))
   }
   assert.deepEqual(posts, [preview, preview, confirmed])
 })
 
 test('immediate retry replaces the inline cancellation without clearing or rewriting the draft', async t => {
-  const { app, render, posts } = createClient(t)
-  render()
+  const { app, render, posts, act } = createClient(t)
+  const root = render()
+  await app.flush()
   const claim = await claimLine(app, 'minimal')
   const { state } = app.input
   const before = state.getSnapshot()
   const notify = t.mock.method(app.input, 'notify')
   for (const accept of [false, true]) {
     state.set({ ...before, phase: 'submitting' })
-    const pending = claim.submit('minimal', app.actx, [])
-    await app.flush()
-    const modal = element(render(), 'Modal')
-    elements(modal.props.footer, 'Button')[Number(accept)].props.onClick()
+    let pending!: ReturnType<typeof claim.submit>
+    await act(async () => {
+      pending = claim.submit('minimal', app.actx, [])
+      await app.flush()
+    })
+    const dialog = modal(root)
+    assert.ok(dialog)
+    act(() => { modalButtons(dialog)[Number(accept)].click() })
     const outcome = await pending
     assert.equal(outcome.kind, accept ? 'success' : 'error')
     if (accept) assert.equal(outcome.text, LABELS.en.success)
@@ -239,16 +248,20 @@ test('immediate retry replaces the inline cancellation without clearing or rewri
 })
 
 test('losing the header cancels a pending question and prevents a subsequent lossy switch', async t => {
-  const { app, render, posts, unmount } = createClient(t)
-  render()
-  const claim = await claimLine(app, 'minimal')
-  const pending = claim.submit('minimal', app.actx, [])
+  const { app, render, posts, unmount, modalAction, act } = createClient(t)
+  const root = render()
   await app.flush()
-  const modal = element(render(), 'Modal')
-  assert.equal(modal.props.open, true)
+  const claim = await claimLine(app, 'minimal')
+  let pending!: ReturnType<typeof claim.submit>
+  await act(async () => {
+    pending = claim.submit('minimal', app.actx, [])
+    await app.flush()
+  })
+  assert.ok(modal(root))
+  const staleConfirm = modalAction(1)
   unmount()
   assert.deepEqual(await pending, { kind: 'error', text: LABELS.en.cancelled })
-  elements(modal.props.footer, 'Button')[1].props.onClick()
+  staleConfirm()
   assert.deepEqual(await submitLine(app, 'minimal'), { kind: 'error', text: LABELS.en.unavailable })
   assert.deepEqual(posts, [preview, preview])
 })
