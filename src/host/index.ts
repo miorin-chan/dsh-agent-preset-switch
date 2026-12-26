@@ -6,6 +6,7 @@ import type {} from '@deepseek-ai/dsh-api-session-controller'
 import type {} from '@deepseek-ai/dsh-client-connection'
 import type {} from '@deepseek-ai/dsh-compaction/types'
 import type { Session, SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
+import { jsonResponse, registerFetchRoute } from '@miorin/dsh-http-bridge/host'
 import { PATH, lossy, type Impact, type SwitchRequest, type SwitchResult } from '../protocol.js'
 
 export const name = 'agent-preset-switch'
@@ -102,23 +103,22 @@ function commit(ctx: Context, agent: Agent, target: string): Promise<SwitchResul
 
 export function apply(ctx: Context): void {
   const switching = new Set<SessionId>()
-  let closed = false
 
   async function handle(input: Input, signal: AbortSignal): Promise<SwitchResult> {
     const sessionId = input.sessionId as SessionId
     const { from, target, confirmed } = input
-    if (closed || signal.aborted) return failure('unavailable')
+    if (signal.aborted) return failure('unavailable')
     if (switching.has(sessionId)) return failure('busy')
     if (target !== undefined) switching.add(sessionId)
     try {
       const resolved = await ctx.sessionController.resolveAgent(sessionId)
-      if (closed || signal.aborted || !('agent' in resolved)) return failure('unavailable')
+      if (signal.aborted || !('agent' in resolved)) return failure('unavailable')
       const { agent } = resolved
       const rejected = checkSession(ctx, agent, input)
       if (rejected) return rejected
 
       const inventory = await ctx.agentPresets.compositionInventory()
-      if (closed || signal.aborted) return failure('unavailable')
+      if (signal.aborted) return failure('unavailable')
       const changed = checkSession(ctx, agent, input)
       if (changed) return changed
       const available = inventory.filter(p => p.broken === undefined && p.rows.every(row => row.enabled !== 'conditional'))
@@ -152,19 +152,16 @@ export function apply(ctx: Context): void {
     }
   }
 
-  ctx.effect(() => {
-    // Connection rejects non-owner peers before dispatching an exact Fetch route.
-    const unregister = ctx.connection.fetch.register({
-      path: PATH, methods: ['POST'], requestBody: 'buffered',
-      async fetch(request) {
-        const input = await parse(request)
-        const result = input ? await handle(input, request.signal) : failure('invalid')
-        return Response.json(result, { headers: { 'cache-control': 'no-store' } })
-      },
-    })
-    return () => {
-      closed = true
-      return unregister()
-    }
-  }, 'agent-preset-switch: owner route')
+  // Connection rejects non-owner peers before dispatching an exact Fetch route.
+  registerFetchRoute(ctx, {
+    path: PATH,
+    methods: ['POST'],
+    requestBody: 'buffered',
+    description: 'agent-preset-switch: owner route',
+    async handle(request, { signal }) {
+      const input = await parse(request)
+      const result = input ? await handle(input, signal) : failure('invalid')
+      return jsonResponse(result)
+    },
+  })
 }

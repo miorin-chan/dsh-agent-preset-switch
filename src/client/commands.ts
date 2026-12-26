@@ -6,6 +6,7 @@ import type { IConversation } from '@deepseek-ai/dsh-client-ui-conversation/clie
 import type { CommandClaim, InputTriggerServiceContract } from '@deepseek-ai/dsh-client-ui-input-trigger/client'
 import { IconAgentPresetOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import { requestJsonResult } from '@miorin/dsh-http-bridge/client'
 import { PATH, lossy, type Impact, type Preset, type SwitchRequest, type SwitchResult } from '../protocol.js'
 
 export const NS = 'dsh-agent-preset-switch'
@@ -95,10 +96,12 @@ export function registerCommands(ctx: Services) {
     const abort = signal ? AbortSignal.any([signal, lifetime.signal]) : lifetime.signal
     let result: SwitchResult
     try {
-      const response = await fetch(PATH, {
-        method: 'POST', signal: abort, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+      const response = await requestJsonResult(PATH, {
+        method: 'POST',
+        signal: abort,
+        json: body,
       })
-      result = response.ok ? await response.json() : { kind: 'error', code: 'unavailable' }
+      result = response.ok ? (response.data as SwitchResult) : { kind: 'error', code: 'unavailable' }
       abort.throwIfAborted()
     } catch {
       throw new Error(t('failed'))
