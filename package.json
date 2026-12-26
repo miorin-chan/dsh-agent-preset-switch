@@ -1,6 +1,6 @@
 {
   "name": "@miorin/dsh-agent-preset-switch",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "license": "MIT",
   "description": "Switches a session's Agent preset while it is idle, warning only when the new mode removes or disables plugins.",
   "type": "module",
@@ -88,7 +88,7 @@
     "@deepseek-ai/dsh-client-ui-slots": "0.4.0-alpha.1",
     "@deepseek-ai/dsh-compaction": "0.4.0-alpha.1",
     "@deepseek-ai/dsh-session": "0.4.0-alpha.1",
-    "@miorin/dsh-header-badge": "link:../../packages/dsh-header-badge",
+    "@miorin/dsh-header-badge": "0.1.2",
     "@types/node": "^22.20.5",
     "@types/react": "19.3.3",
     "esbuild": "0.28.2",

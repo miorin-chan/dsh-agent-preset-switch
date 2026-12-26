@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.8 — 2026-12-26
 
+- Support the DSH 0.4.0 release line.
 - Switch to `@miorin/dsh-header-badge`'s default direct-click mode: left-clicking
   or right-clicking the preset badge opens and toggles the standard preset switcher menu directly
   without sliding out a trailing chevron button (and right-clicking dismisses any open context menu cleanly).
